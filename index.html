@@ -1516,6 +1516,8 @@ const setSpeaker = (name, charId = null, exp = "default", pos = null) => {
 const setSceneInfo = (no, title) => {
   chNo.textContent = no;
   chTitle.textContent = title;
+  // also clear choices when scene changes
+  if (choicesEl) choicesEl.innerHTML = "";
 };
 
 /* ---------- ATMOSPHERIC ELEMENT HELPERS ---------- */
@@ -1579,8 +1581,8 @@ const insertPhoto = (src, caption = "", tilt = "l") => {
       ${caption ? `<div class="photo-caption">${caption}</div>` : ""}
     </div>
   `;
-  // photo plate covers full screen above dialog
-  stage.innerHTML = "";
+  // photo plate covers full screen — append directly, do NOT clear .scene
+  // (other code uses stage.querySelector(".scene").appendChild and would fail otherwise)
   stage.appendChild(wrap);
   return wrap;
 };
@@ -1756,7 +1758,14 @@ async function prologue() {
   const btn = document.createElement("button");
   btn.className = "cta";
   btn.textContent = "去 那 栋 房 子";
-  stage.querySelector(".scene").appendChild(btn);
+  // photo plate replaced the .scene container; append directly to stage
+  stage.appendChild(btn);
+  btn.style.position = "fixed";
+  btn.style.left = "50%";
+  btn.style.bottom = "32%";
+  btn.style.transform = "translateX(-50%)";
+  btn.style.zIndex = "100";
+  btn.style.pointerEvents = "auto";
   btn.onclick = () => { story.state.path.push("prologue"); chapter1(); };
 }
 
@@ -1784,6 +1793,7 @@ async function chapter1() {
   await wait(800);
   // silhouette appears in window
   const fig = document.getElementById("figure");
+  console.log("DEBUG ch1: figure=", fig, "stage=", stage.outerHTML.substring(0, 500));
   fig.classList.add("show");
   Audio.drone(58, 2);
   await wait(1500);
@@ -2291,11 +2301,14 @@ async function chapter5(ch4) {
 
   Audio.drone(48, 6);
 
+  console.log("DEBUG ch5: start, ch4=" + ch4);
+
   // ============================================
   // 四条独立路径，根据 Ch4 选择进入
   // ============================================
   if (ch4 === "A") {
     // ----- 路径 A：跑 -----
+    console.log("DEBUG ch5: A path start");
     await writeP("你跑了。", "prose");
     await writeP("冲过客厅。冲过厨房。", "prose");
     await writeP("前门——", "prose");
@@ -2320,6 +2333,7 @@ async function chapter5(ch4) {
     await writeP("\"是不想跑了。\"", "prose whisper");
     await writeP("\"家在这里。\"", "prose whisper");
     await wait(1200);
+    console.log("DEBUG ch5: A path end");
 
   } else if (ch4 === "B") {
     // ----- 路径 B：解释 -----
@@ -2400,14 +2414,18 @@ async function chapter5(ch4) {
   }
 
   await writeP("你想起一切。", "prose");
+  console.log("DEBUG ch5: 想起一切 done");
   await writeP("你从外面来。", "prose");
   await writeP("你想帮忙。", "prose");
   await writeP("你是一个好心人。", "prose whisper");
   await writeP("——那是你犯的唯一错。", "prose blood");
   await wait(1000);
+  console.log("DEBUG ch5: post-recall done");
 
   await writeP("Sarah Palmer 在 2007 年离开了这栋房子。", "prose");
+  console.log("DEBUG ch5: post 2007");
   await writeP("她不知道房子在她走之后会做什么。", "prose");
+  console.log("DEBUG ch5: post house");
   await writeP("她也不知道为什么。", "prose soft");
   await writeP("2013 年。基金会找到了她。", "prose soft");
   await writeP("那时房子里已经住了二十多个 Sarah。", "prose blood");
@@ -2416,6 +2434,7 @@ async function chapter5(ch4) {
   await wait(1200);
 
   await writeP("你低头看你的手。", "prose");
+  console.log("DEBUG ch5: post hands");
   await writeP("你想起你曾经的名字。", "prose whisper");
   await writeP("它还在那里。", "prose whisper");
   await writeP("——但你叫不出口。", "prose whisper");
