@@ -536,6 +536,311 @@
     40%  { opacity: 0.3; filter: brightness(1.8) contrast(0.6) sepia(0.4); }
     100% { opacity: 1; filter: brightness(1) contrast(0.95) sepia(0.18); }
   }
+
+  /* ============================================
+     GALGAME UI (v9)
+     ============================================ */
+  /* backdrop image layer */
+  #bg-layer {
+    position: fixed; inset: 0;
+    background: #1a1410 center/cover no-repeat;
+    z-index: 0;
+    transition: opacity 0.6s ease-out, filter 0.6s ease-out;
+    filter: sepia(0.15) contrast(0.95) brightness(0.85) saturate(0.85);
+  }
+  #bg-layer::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg,
+      rgba(0,0,0,0.0) 0%,
+      rgba(0,0,0,0.0) 50%,
+      rgba(0,0,0,0.55) 100%);
+  }
+  #bg-overlay {
+    position: fixed; inset: 0;
+    background: var(--ch-tint, transparent);
+    z-index: 1;
+    transition: background 1.5s ease-out;
+    pointer-events: none;
+  }
+  .vignette {
+    position: fixed; inset: 0;
+    box-shadow: inset 0 0 180px 60px rgba(0,0,0,0.7);
+    pointer-events: none;
+    z-index: 2;
+  }
+  /* character portraits */
+  #char-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .char-portrait {
+    position: absolute;
+    bottom: 0;
+    height: 78vh;
+    max-height: 720px;
+    object-fit: contain;
+    object-position: bottom;
+    transition: opacity 0.4s ease-out, transform 0.4s ease-out, filter 0.4s ease-out;
+    filter: drop-shadow(0 0 20px rgba(0,0,0,0.5));
+    opacity: 0;
+  }
+  .char-portrait.show { opacity: 1; }
+  .char-portrait.dim { filter: drop-shadow(0 0 20px rgba(0,0,0,0.5)) brightness(0.5); }
+  .char-portrait.shake { animation: charShake 0.4s linear; }
+  @keyframes charShake {
+    0%,100% { transform: translate(0,0); }
+    25% { transform: translate(-3px, 1px); }
+    50% { transform: translate(3px, -2px); }
+    75% { transform: translate(-2px, 3px); }
+  }
+  .char-left   { left: 2%;  }
+  .char-right  { right: 2%; }
+  .char-center { left: 50%; transform: translateX(-50%); }
+  .char-portrait.show.char-center { transform: translateX(-50%); }
+
+  /* top HUD */
+  #scene-info {
+    position: fixed;
+    top: 24px; left: 32px;
+    z-index: 100;
+    pointer-events: none;
+  }
+  #ch-no {
+    font-family: "Special Elite", monospace;
+    font-size: 11px;
+    letter-spacing: 0.4em;
+    color: var(--blood);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  #ch-title {
+    font-family: "Cormorant Garamond", "Songti SC", serif;
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--paper);
+    letter-spacing: 0.1em;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+  }
+  #hud {
+    position: fixed;
+    top: 24px; right: 32px;
+    z-index: 100;
+    font-family: "Special Elite", monospace;
+    font-size: 11px;
+    color: var(--paper);
+    opacity: 0.7;
+    letter-spacing: 0.2em;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+  }
+  #progress {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    display: flex; gap: 8px;
+    opacity: 0.5;
+  }
+  #progress .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--paper);
+    transition: all 0.4s ease;
+  }
+  #progress .dot.active {
+    background: var(--blood);
+    transform: scale(1.6);
+    box-shadow: 0 0 10px var(--blood);
+  }
+  #progress .dot.done { background: var(--paper); opacity: 0.7; }
+
+  /* dialog box */
+  #dialog-box {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(960px, 92vw);
+    min-height: 200px;
+    max-height: 38vh;
+    z-index: 50;
+    background: linear-gradient(180deg,
+      rgba(20, 14, 8, 0.92) 0%,
+      rgba(20, 14, 8, 0.88) 100%);
+    border: 2px solid rgba(139, 26, 26, 0.4);
+    border-radius: 4px;
+    padding: 16px 28px 22px;
+    color: var(--paper);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    box-shadow: 0 -4px 30px rgba(0,0,0,0.5);
+    transition: border-color 0.4s;
+  }
+  #dialog-box.narrator {
+    background: linear-gradient(180deg,
+      rgba(40, 30, 20, 0.78) 0%,
+      rgba(20, 14, 8, 0.72) 100%);
+    border-color: rgba(180, 160, 120, 0.3);
+  }
+  #speaker-name {
+    display: inline-block;
+    font-family: "Cormorant Garamond", "Songti SC", serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: #f0d8a0;
+    letter-spacing: 0.1em;
+    padding: 4px 14px;
+    margin: -32px 0 12px;
+    background: var(--blood);
+    border-radius: 2px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  }
+  #dialog-box.narrator #speaker-name {
+    background: rgba(180, 160, 120, 0.6);
+    color: #2a1f14;
+    font-style: italic;
+  }
+  #dialog-text {
+    font-family: "Special Elite", "Courier New", monospace;
+    font-size: 17px;
+    line-height: 1.7;
+    color: var(--paper);
+    min-height: 60px;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+  }
+  #dialog-text .prose { margin: 0; }
+  #dialog-text .whisper {
+    font-family: "Reenie Beanie", "Special Elite", monospace;
+    font-size: 22px;
+    color: #d4c8a8;
+    font-style: italic;
+  }
+  #dialog-text .blood { color: #e08070; }
+  #dialog-text .soft  { color: #c8b890; }
+  #next-indicator {
+    position: absolute;
+    bottom: 6px; right: 12px;
+    color: var(--paper);
+    font-size: 14px;
+    opacity: 0;
+    animation: blink 1.2s steps(1) infinite;
+  }
+  #next-indicator.show { opacity: 0.6; }
+  @keyframes blink { 0%,49%{opacity:0.6} 50%,100%{opacity:0.1} }
+
+  /* photo plate should be above dialog */
+  #stage {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #stage .photo-wrap { pointer-events: auto; }
+  #stage .photo-plate { pointer-events: auto; }
+
+  /* choices */
+  #choices {
+    position: fixed;
+    bottom: 240px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 70;
+    display: flex; flex-direction: column;
+    gap: 10px;
+    align-items: center;
+    width: min(800px, 92vw);
+  }
+  .choice {
+    background: linear-gradient(180deg,
+      rgba(40, 30, 20, 0.92) 0%,
+      rgba(20, 14, 8, 0.92) 100%);
+    color: var(--paper);
+    border: 1px solid rgba(180, 160, 120, 0.4);
+    padding: 10px 18px;
+    font-family: "Special Elite", monospace;
+    font-size: 14px;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease-out;
+    min-width: 320px;
+    max-width: 600px;
+    width: 100%;
+  }
+  .choice:hover:not(:disabled) {
+    background: var(--blood);
+    color: var(--paper);
+    border-color: var(--blood);
+    transform: translateX(6px);
+    box-shadow: 0 0 20px rgba(139,26,26,0.5);
+  }
+  .choice:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .choice .key {
+    color: #f0d8a0;
+    margin-right: 0.6em;
+    font-weight: bold;
+  }
+  .choice:hover .key { color: var(--paper); }
+
+  /* big primary call-to-action (legacy from v8) */
+  .cta {
+    margin-top: 1em;
+    background: var(--blood);
+    color: var(--paper);
+    border: none;
+    padding: 0.9em 2em;
+    font-family: "Special Elite", monospace;
+    font-size: 16px;
+    letter-spacing: 0.25em;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s ease-out;
+  }
+  .cta:hover { background: var(--ink); letter-spacing: 0.35em; }
+
+  /* restart button */
+  .restart {
+    margin-top: 2em;
+    background: rgba(40, 30, 20, 0.85);
+    color: var(--paper);
+    border: 1px solid var(--paper);
+    padding: 0.7em 2em;
+    font-family: "Special Elite", monospace;
+    font-size: 14px;
+    letter-spacing: 0.2em;
+    cursor: pointer;
+    transition: all 0.2s;
+    pointer-events: auto;
+  }
+  .restart:hover { background: var(--paper); color: var(--ink); }
+
+  /* scrollable stage for photo plates */
+  #stage.scroll { overflow-y: auto; }
+
+  /* ====== responsive ====== */
+  @media (max-width: 768px) {
+    .char-portrait { height: 65vh; }
+    .char-left, .char-right { left: 0; right: 0; opacity: 0.3; }
+    #char-layer .show { opacity: 0.85; }
+    #dialog-box {
+      width: 96vw;
+      min-height: 160px;
+      max-height: 50vh;
+      padding: 12px 16px 16px;
+    }
+    #dialog-text { font-size: 15px; }
+    #scene-info { top: 12px; left: 16px; }
+    #ch-title { font-size: 20px; }
+    #choices { bottom: 200px; }
+    .choice { min-width: unset; }
+  }
   .redborder {
     position: fixed; inset: 0;
     pointer-events: none;
@@ -752,13 +1057,23 @@
 </head>
 <body>
 <div id="game">
-  <div id="stage"></div>
-  <div id="progress"></div>
-  <div id="hud"></div>
+  <!-- BACKDROP LAYERS -->
+  <div id="bg-layer"></div>
+  <div id="bg-overlay"></div>
+  <div class="vignette"></div>
+  <div class="scanlines"></div>
+
+  <!-- CHARACTER LAYER -->
+  <div id="char-layer">
+    <img class="char-portrait char-left" id="char-left" />
+    <img class="char-portrait char-right" id="char-right" />
+    <img class="char-portrait char-center" id="char-center" />
+  </div>
+
+  <!-- ATMOSPHERIC -->
   <div class="redborder" id="redborder"></div>
   <div class="blackout" id="blackout"></div>
   <div class="whiteflash" id="whiteflash"></div>
-  <div class="scanlines"></div>
   <div class="stain" id="stain1"></div>
   <div class="stain" id="stain2"></div>
   <div class="stain" id="stain3"></div>
@@ -768,6 +1083,27 @@
   <div class="dawn-ray" id="dawnray"></div>
   <div class="headlight from-left" id="headlight1"></div>
   <div class="headlight from-right" id="headlight2"></div>
+
+  <!-- TOP HUD -->
+  <div id="scene-info">
+    <div id="ch-no">PROLOGUE</div>
+    <div id="ch-title">来信</div>
+  </div>
+  <div id="hud"></div>
+  <div id="progress"></div>
+
+  <!-- DIALOG BOX (replaces #stage) -->
+  <div id="dialog-box">
+    <div id="speaker-name">旁白</div>
+    <div id="dialog-text"></div>
+    <div id="next-indicator">▼</div>
+  </div>
+
+  <!-- PHOTO PLATE / SCENE OVERLAY (still uses #stage as anchor) -->
+  <div id="stage"></div>
+
+  <!-- CHOICES -->
+  <div id="choices"></div>
 </div>
 
 <script>
@@ -1069,6 +1405,18 @@ const hudEl = document.getElementById("hud");
 const redborderEl = document.getElementById("redborder");
 const blackoutEl = document.getElementById("blackout");
 const whiteflashEl = document.getElementById("whiteflash");
+const bgLayer = document.getElementById("bg-layer");
+const charLeft = document.getElementById("char-left");
+const charRight = document.getElementById("char-right");
+const charCenter = document.getElementById("char-center");
+const dialogBox = document.getElementById("dialog-box");
+const speakerName = document.getElementById("speaker-name");
+const dialogText = document.getElementById("dialog-text");
+const nextIndicator = document.getElementById("next-indicator");
+const sceneInfo = document.getElementById("scene-info");
+const chNo = document.getElementById("ch-no");
+const chTitle = document.getElementById("ch-title");
+const choicesEl = document.getElementById("choices");
 
 const setRedBorder = (mode) => redborderEl.className = "redborder " + (mode || "");
 const blackout = (on) => blackoutEl.classList.toggle("on", on);
@@ -1082,6 +1430,93 @@ const render = (html) => {
   stage.innerHTML = `<div class="scene fade-in">${html}</div>`;
 };
 const clear = () => { stage.innerHTML = ""; };
+
+/* ---------- GALGAME STATE (v9) ---------- */
+let currentSpeaker = null;       // null = narrator
+let currentSpeakerChar = null;   // char id for portrait
+let currentSpeakerExp = "default";
+let currentBg = null;            // background image path
+
+const setBackground = (path) => {
+  if (path === currentBg) return;
+  currentBg = path;
+  if (path) {
+    bgLayer.style.backgroundImage = `url('${path}')`;
+    bgLayer.style.opacity = "1";
+  } else {
+    bgLayer.style.backgroundImage = "none";
+    bgLayer.style.opacity = "0.3";
+  }
+};
+
+const clearAllChars = () => {
+  [charLeft, charRight, charCenter].forEach(el => {
+    el.classList.remove("show", "dim", "shake");
+    el.src = "";
+  });
+};
+
+const showChar = (id, pos = "left", exp = "default") => {
+  const target = pos === "left" ? charLeft
+                : pos === "right" ? charRight
+                : charCenter;
+  const path = `img/char/${id}-${exp}.png`;
+  // avoid reload if same
+  const other = pos === "left" ? [charRight, charCenter]
+              : pos === "right" ? [charLeft, charCenter]
+              : [charLeft, charRight];
+  if (target.src.endsWith(path)) {
+    target.classList.add("show");
+    target.classList.remove("dim");
+    return;
+  }
+  // fade out other
+  other.forEach(o => { o.classList.add("dim"); });
+  target.onload = () => {
+    target.classList.add("show");
+    target.classList.remove("dim");
+  };
+  target.onerror = () => {
+    // graceful: if image missing, just skip
+    target.classList.add("show");
+    target.classList.remove("dim");
+  };
+  target.src = path;
+  currentSpeakerChar = id;
+  currentSpeakerExp = exp;
+};
+
+const hideChar = (id) => {
+  [charLeft, charRight, charCenter].forEach(el => {
+    if (id && !el.src.includes(id + "-")) return;
+    el.classList.remove("show");
+  });
+};
+
+const setSpeaker = (name, charId = null, exp = "default", pos = null) => {
+  currentSpeaker = name;
+  if (name === null) {
+    speakerName.textContent = "旁白";
+    dialogBox.classList.add("narrator");
+  } else {
+    speakerName.textContent = name;
+    dialogBox.classList.remove("narrator");
+  }
+  if (charId) {
+    // auto-pick position: if charId starts with "left-" or "right-" use that, else alternate
+    let usePos = pos;
+    if (!usePos) {
+      // alternate based on previous character to avoid same-side
+      usePos = (currentSpeaker === name) ? (pos || "left") : (Math.random() < 0.5 ? "left" : "right");
+    }
+    showChar(charId, usePos, exp);
+  }
+};
+
+const setSceneInfo = (no, title) => {
+  chNo.textContent = no;
+  chTitle.textContent = title;
+};
 
 /* ---------- ATMOSPHERIC ELEMENT HELPERS ---------- */
 const tvscreen = document.getElementById("tvscreen");
@@ -1144,7 +1579,9 @@ const insertPhoto = (src, caption = "", tilt = "l") => {
       ${caption ? `<div class="photo-caption">${caption}</div>` : ""}
     </div>
   `;
-  stage.querySelector(".scene").appendChild(wrap);
+  // photo plate covers full screen above dialog
+  stage.innerHTML = "";
+  stage.appendChild(wrap);
   return wrap;
 };
 
@@ -1191,26 +1628,66 @@ const getSelFor = (el) => {
 /* simpler version that creates a new p, types into it, returns when done */
 const writeP = (text, cls = "prose", speed = 55, pause = 600) => {
   return new Promise(async (resolve) => {
+    // galgame mode: write to dialog box (one line at a time)
     const el = document.createElement("p");
     el.className = cls;
     el.setAttribute("data-tw", "1");
-    stage.querySelector(".scene").appendChild(el);
+    dialogText.innerHTML = "";
+    dialogText.appendChild(el);
     el.textContent = "";
+    // hide next indicator while typing
+    nextIndicator.classList.remove("show");
     let i = 0;
     const tick = () => {
-      if (i >= text.length) { resolve(); return; }
+      if (i >= text.length) {
+        // show next indicator
+        setTimeout(() => nextIndicator.classList.add("show"), 200);
+        resolve();
+        return;
+      }
       const ch = text[i++];
       el.textContent += ch;
       if (/\S/.test(ch)) Audio.click(0.035);
       setTimeout(tick, speed);
     };
     tick();
-    // resolve after duration
     setTimeout(resolve, text.length * speed + pause);
   });
 };
 
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+/* writeP with click-to-advance (galgame classic) — returns when clicked */
+const writePAdv = (text, cls = "prose", speed = 55) => {
+  return new Promise((resolve) => {
+    const el = document.createElement("p");
+    el.className = cls;
+    dialogText.innerHTML = "";
+    dialogText.appendChild(el);
+    el.textContent = "";
+    nextIndicator.classList.remove("show");
+    let i = 0;
+    let typing = true;
+    const tick = () => {
+      if (!typing) return;
+      if (i >= text.length) {
+        nextIndicator.classList.add("show");
+        // wait for click
+        const handler = () => {
+          document.removeEventListener("click", handler);
+          resolve();
+        };
+        document.addEventListener("click", handler, { once: true });
+        return;
+      }
+      const ch = text[i++];
+      el.textContent += ch;
+      if (/\S/.test(ch)) Audio.click(0.035);
+      setTimeout(tick, speed);
+    };
+    tick();
+  });
+};
 
 /* ---------- PROGRESS / HUD ---------- */
 const TOTAL_STEPS = 6;
@@ -1289,6 +1766,9 @@ async function chapter1() {
   setHUD("Chapter I · 抵达");
   setRedBorder("");
   setChapterClass(1);
+  setBackground("img/bg/01-house-dusk.jpg");
+  setSceneInfo("CHAPTER I", "抵 达");
+  setSpeaker("旁白");
 
   render(`
     <div class="chapter-no">CHAPTER I</div>
@@ -1328,7 +1808,7 @@ async function chapter1() {
     <button class="choice" data-k="B"><span class="key">[B]</span> 推门进去。万一人出了事。</button>
     <button class="choice" data-k="C"><span class="key">[C]</span> 绕到后门。信里说了，从后门进。</button>
   `;
-  stage.querySelector(".scene").appendChild(choices);
+  choicesEl.appendChild(choices);
 
   // no matter which: you enter. the anomaly wants helpful hearts.
   choices.querySelectorAll(".choice").forEach(btn => {
@@ -1349,6 +1829,9 @@ async function chapter2() {
   setRedBorder("");
   setChapterClass(2);
   setTV(true);
+  setBackground("img/bg/02-livingroom-tv.jpg");
+  setSceneInfo("CHAPTER II", "客 厅");
+  setSpeaker("旁白");
 
   render(`
     <div class="chapter-no">CHAPTER II</div>
@@ -1390,7 +1873,7 @@ async function chapter2() {
     <button class="choice" data-k="B"><span class="key">[B]</span> 上二楼。卧室也许有人。</button>
     <button class="choice" data-k="C"><span class="key">[C]</span> 去地下室。那里好像有声音。</button>
   `;
-  stage.querySelector(".scene").appendChild(choices);
+  choicesEl.appendChild(choices);
 
   choices.querySelectorAll(".choice").forEach(btn => {
     btn.onclick = () => {
@@ -1408,6 +1891,9 @@ async function chapter3(prev) {
   setHUD("Chapter III · 镜子");
   setRedBorder("warn");
   setChapterClass(3);
+  setBackground("img/bg/03-bedroom-mirror.jpg");
+  setSceneInfo("CHAPTER III", "镜 子");
+  setSpeaker("旁白");
 
   render(`<div class="chapter-no">CHAPTER III</div><h1>镜 子</h1>`);
 
@@ -1567,7 +2053,7 @@ async function chapter3(prev) {
     <button class="choice" data-k="B"><span class="key">[B]</span> 留在卧室。等它过去。</button>
     <button class="choice" data-k="C"><span class="key">[C]</span> 下楼。你听到她们在叫你。</button>
   `;
-  stage.querySelector(".scene").appendChild(choices);
+  choicesEl.appendChild(choices);
 
   choices.querySelectorAll(".choice").forEach(btn => {
     btn.onclick = () => {
@@ -1585,6 +2071,9 @@ async function chapter4(prev) {
   setHUD("Chapter IV · 她们");
   setRedBorder("warn");
   setChapterClass(4);
+  setBackground("img/bg/04-basement.jpg");
+  setSceneInfo("CHAPTER IV", "她 们");
+  setSpeaker("旁白");
 
   render(`<div class="chapter-no">CHAPTER IV</div><h1>她 们</h1>`);
 
@@ -1734,7 +2223,7 @@ async function chapter4(prev) {
       <button class="choice" data-k="C"><span class="key">[C]</span> 走过去。抱住其中一个。</button>
     </div>
   `;
-  stage.querySelector(".scene").appendChild(wrap);
+  choicesEl.appendChild(wrap);
 
   const fill = document.getElementById("cdfill");
   const txt = document.getElementById("cdtxt");
@@ -1791,6 +2280,9 @@ async function chapter5(ch4) {
   setHUD("Chapter V · 真相");
   setRedBorder("");
   setChapterClass(5);
+  setBackground("img/bg/02-livingroom-tv.jpg");
+  setSceneInfo("CHAPTER V", "真 相");
+  setSpeaker("旁白");
 
   render(`<div class="chapter-no">CHAPTER V</div><h1>真 相</h1>`);
 
@@ -1930,7 +2422,7 @@ async function chapter5(ch4) {
     <button class="choice" data-k="B"><span class="key">[B]</span> 出门。我要去找 Site 115。</button>
     <button class="choice" data-k="C"><span class="key">[C]</span> 关上地下室的门。我一个人走。</button>
   `;
-  stage.querySelector(".scene").appendChild(choices);
+  choicesEl.appendChild(choices);
 
   choices.querySelectorAll(".choice").forEach(btn => {
     btn.onclick = () => {
@@ -1950,6 +2442,9 @@ async function chapter6_dawn(ch5) {
   setChapterClass(6);
   setTV(false);
   showDawn();
+  setBackground("img/bg/05-kitchen-dawn.jpg");
+  setSceneInfo("CHAPTER VI", "黎 明");
+  setSpeaker("旁白");
 
   render(`
     <div class="chapter-no">CHAPTER VI</div>
@@ -2140,7 +2635,7 @@ async function chapter6_dawn(ch5) {
     <button class="choice" data-k="B"><span class="key">[B]</span> 关灯。假装没人。她走她的。</button>
     <button class="choice" data-k="C"><span class="key">[C]</span> 拿起电话。报警。告诉警察这栋房子会吃人。</button>
   `;
-  stage.querySelector(".scene").appendChild(choices);
+  choicesEl.appendChild(choices);
 
   choices.querySelectorAll(".choice").forEach(btn => {
     btn.onclick = () => {
@@ -2159,6 +2654,9 @@ async function chapter7_next(ch6, ch5) {
   setRedBorder("warn");
   setChapterClass(7);
   hideDawn();
+  setBackground("img/bg/07-back-porch.jpg");
+  setSceneInfo("CHAPTER VII", "下 一 位");
+  setSpeaker("旁白");
 
   render(`
     <div class="chapter-no">CHAPTER VII</div>
@@ -2358,7 +2856,7 @@ async function chapter7_next(ch6, ch5) {
     <button class="choice" data-k="B"><span class="key">[B]</span> 倒掉。把茶几上所有东西都收走。我要走了。</button>
     <button class="choice" data-k="C"><span class="key">[C]</span> 不动。坐着。看 9/11。</button>
   `;
-  stage.querySelector(".scene").appendChild(choices);
+  choicesEl.appendChild(choices);
 
   choices.querySelectorAll(".choice").forEach(btn => {
     btn.onclick = () => {
@@ -2377,6 +2875,9 @@ async function chapter8_long_day(ch7, ch6, ch5) {
   setRedBorder("");
   setChapterClass(8);
   setTV(true);
+  setBackground("img/bg/08-window-dawn.jpg");
+  setSceneInfo("CHAPTER VIII", "这 一 天");
+  setSpeaker("旁白");
 
   render(`
     <div class="chapter-no">CHAPTER VIII</div>
@@ -2619,7 +3120,7 @@ async function chapter8_long_day(ch7, ch6, ch5) {
     <button class="choice" data-k="B"><span class="key">[B]</span> 拒绝。我要给 Site 115 打电话。我要把这栋房子烧了。</button>
     <button class="choice" data-k="C"><span class="key">[C]</span> 关门。我从外面走。我分不清内外——但我要走。</button>
   `;
-  stage.querySelector(".scene").appendChild(choices);
+  choicesEl.appendChild(choices);
 
   choices.querySelectorAll(".choice").forEach(btn => {
     btn.onclick = () => {
@@ -2646,6 +3147,9 @@ async function ending_heal() {
   hideDawn();
   clearStains();
   clear();
+  setBackground("img/bg/02-livingroom-tv.jpg");
+  setSceneInfo("END I", "治 愈");
+  setSpeaker("旁白");
   render(`
     <div class="ending">
       <div class="tag good">END I · 治 愈</div>
@@ -2706,6 +3210,9 @@ async function ending_harm() {
   setRedBorder("danger");
   setChapterClass(8);
   clear();
+  setBackground("img/bg/06-hallway.jpg");
+  setSceneInfo("END II", "收 容");
+  setSpeaker("旁白");
   render(`
     <div class="ending">
       <div class="tag bad">END II · 收 容</div>
@@ -2774,6 +3281,9 @@ async function ending_meta() {
   setRedBorder("warn");
   setChapterClass(7);
   clear();
+  setBackground("img/bg/01-house-dusk.jpg");
+  setSceneInfo("END III", "闭 环");
+  setSpeaker("旁白");
   render(`
     <div class="ending">
       <div class="tag hollow">END III · 闭 环</div>
@@ -2844,7 +3354,7 @@ function showEndingFooter() {
       <span class="prose whisper">—— Site Director Prell</span>
     </div>
   `;
-  stage.querySelector(".scene").appendChild(wrap);
+  choicesEl.appendChild(wrap);
   document.getElementById("restartBtn").onclick = () => {
     Audio.click(0.08);
     setRedBorder("");

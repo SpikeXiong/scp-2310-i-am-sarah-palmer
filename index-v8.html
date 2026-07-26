@@ -1,0 +1,2866 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>SCP-2310 · 我是 Sarah Palmer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Reenie+Beanie&family=Special+Elite&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+<style>
+  /* ============================================
+     CORE PALETTE & RESET
+     ============================================ */
+  :root {
+    --paper:        #e8dcc4;
+    --paper-dark:   #c9b894;
+    --ink:          #2a1f14;
+    --ink-soft:     #4a3a26;
+    --blood:        #8b1a1a;
+    --blood-bright: #c92a2a;
+    --shadow:       rgba(20, 12, 4, 0.85);
+    --filmgrain-opacity: 0.06;
+    /* per-chapter color temp (default warm) */
+    --ch-tint:      rgba(255, 220, 100, 0);
+    --ch-tint-h:    45;
+    --ch-tint-s:    60%;
+    --ch-l:         50%;
+  }
+  /* per-chapter hue overlays (set via JS) */
+  body.ch-1 { --ch-tint: rgba(255, 220, 100, 0.04); }
+  body.ch-2 { --ch-tint: rgba(255, 180, 80, 0.05); }
+  body.ch-3 { --ch-tint: rgba(180, 200, 220, 0.05); }
+  body.ch-4 { --ch-tint: rgba(180, 60, 60, 0.07); }
+  body.ch-5 { --ch-tint: rgba(140, 40, 40, 0.10); }
+  body.ch-6 { --ch-tint: rgba(80, 80, 100, 0.08); }
+  body.ch-7 { --ch-tint: rgba(60, 60, 90, 0.10); }
+  body.ch-8 { --ch-tint: rgba(40, 40, 60, 0.14); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #0a0806;
+    color: var(--ink);
+    font-family: "Courier New", "Courier", "American Typewriter", monospace;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ============================================
+     GAME CONTAINER
+     ============================================ */
+  #game {
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse at center,
+        var(--paper) 0%,
+        var(--paper-dark) 70%,
+        #6b5a3c 100%);
+    overflow: hidden;
+    cursor: default;
+  }
+  /* paper noise (SVG data uri) */
+  #game::before {
+    content: ""; position: absolute; inset: 0;
+    background-image:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.18  0 0 0 0 0.12  0 0 0 0 0.08  0 0 0 0.35 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"),
+      repeating-linear-gradient(0deg, transparent 0 2px,
+        rgba(0,0,0,0.04) 2px 3px),
+      repeating-linear-gradient(90deg, transparent 0 2px,
+        rgba(0,0,0,0.04) 2px 3px);
+    background-size: 200px 200px, auto, auto;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+    opacity: 0.85;
+    z-index: 9998;
+  }
+  /* vignette + per-chapter tint */
+  #game::after {
+    content: ""; position: absolute; inset: 0;
+    background: var(--ch-tint);
+    box-shadow: inset 0 0 200px 80px rgba(0,0,0,0.6);
+    pointer-events: none;
+    z-index: 9997;
+    transition: background 2s ease-out;
+  }
+  /* CRT scanlines (always on, subtle) */
+  #game .scanlines {
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent 0 2px,
+      rgba(0,0,0,0.08) 2px 3px);
+    pointer-events: none;
+    z-index: 9996;
+    mix-blend-mode: multiply;
+    opacity: 0.4;
+  }
+  /* blood stain (random placement) */
+  #game .stain {
+    position: fixed;
+    width: 80px; height: 80px;
+    background: radial-gradient(circle, rgba(139,26,26,0.5) 0%, rgba(139,26,26,0.1) 40%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9995;
+    opacity: 0;
+    transition: opacity 1s;
+  }
+  #game .stain.show { opacity: 1; }
+  /* the TV screen (Ch2+ shows 9/11 loop) */
+  .tv-screen {
+    position: fixed;
+    top: 30px; right: 30px;
+    width: 200px; height: 130px;
+    background: #0a0a0a;
+    border: 4px solid #2a1f14;
+    border-radius: 6px;
+    overflow: hidden;
+    z-index: 50;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+  .tv-screen .tv-content {
+    width: 100%; height: 100%;
+    background:
+      linear-gradient(180deg,
+        #c9a050 0%,
+        #8a6a30 30%,
+        #2a1f14 60%,
+        #1a0f0a 100%);
+    position: relative;
+    animation: tvFlicker 4s infinite;
+  }
+  .tv-screen .tv-content::before {
+    content: ""; position: absolute; inset: 0;
+    background:
+      repeating-linear-gradient(0deg,
+        transparent 0 1px,
+        rgba(0,0,0,0.3) 1px 2px);
+  }
+  .tv-screen .tv-content::after {
+    content: "9/11 LOOP";
+    position: absolute;
+    top: 8px; left: 8px;
+    color: #f0d8a0;
+    font-family: "Special Elite", monospace;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-shadow: 0 0 4px #f0d8a0;
+  }
+  .tv-screen .tv-static {
+    position: absolute; inset: 0;
+    background: rgba(255,255,255,0.05);
+    animation: tvStatic 0.1s steps(2) infinite;
+  }
+  @keyframes tvFlicker {
+    0%,95%,100% { opacity: 0.85; }
+    96% { opacity: 0.4; }
+    97% { opacity: 0.9; }
+    98% { opacity: 0.6; }
+  }
+  @keyframes tvStatic {
+    0% { background-position: 0 0; }
+    100% { background-position: 4px 4px; }
+  }
+  /* typewriter ribbon (text shadow) */
+  .prose, .prose.blood, .prose.soft, .prose.whisper, .prose.drift {
+    text-shadow: 0 0 1px rgba(0,0,0,0.4);
+  }
+  /* worn typewriter look on main text */
+  .prose {
+    font-family: "Special Elite", "Courier New", monospace;
+    letter-spacing: 0.02em;
+  }
+  /* the whisper / 'previous life' hand-written look */
+  .prose.whisper {
+    font-family: "Reenie Beanie", "Special Elite", monospace;
+    font-size: 1.15em;
+    letter-spacing: 0.01em;
+  }
+  /* headline serif for chapter titles */
+  .scene h1 {
+    font-family: "Cormorant Garamond", "DM Serif Display", "Songti SC", serif;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+  /* chapter-no small caps */
+  .chapter-no {
+    font-family: "Special Elite", monospace;
+    letter-spacing: 0.4em;
+  }
+  /* 3 Sarah silhouettes (Ch4) */
+  .sarah-trio {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin: 2em 0;
+  }
+  .sarah-trio .sarah {
+    width: 50px; height: 130px;
+    position: relative;
+    filter: drop-shadow(0 0 8px rgba(0,0,0,0.4));
+  }
+  .sarah-trio .sarah .head {
+    width: 32px; height: 32px;
+    background: var(--ink);
+    border-radius: 50%;
+    margin: 0 auto 4px;
+  }
+  .sarah-trio .sarah .body {
+    width: 50px; height: 100px;
+    background: var(--ink);
+    border-radius: 25px 25px 0 0;
+    position: relative;
+  }
+  .sarah-trio .sarah.crying .body::before {
+    content: "";
+    position: absolute;
+    top: 30px; left: 50%;
+    transform: translateX(-50%);
+    width: 2px; height: 40px;
+    background: var(--blood);
+    opacity: 0.7;
+  }
+  .sarah-trio .sarah.fade-in-slow { animation: sarahAppear 2s ease-out; }
+  .sarah-trio .sarah.fade-in-slower { animation: sarahAppear 2.5s ease-out 0.3s both; }
+  .sarah-trio .sarah.fade-in-slowest { animation: sarahAppear 3s ease-out 0.6s both; }
+  @keyframes sarahAppear {
+    0% { opacity: 0; transform: translateY(20px) scale(0.95); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  /* dawn light ray (Ch6) */
+  .dawn-ray {
+    position: fixed; inset: 0;
+    pointer-events: none;
+    z-index: 9994;
+    background: linear-gradient(90deg,
+      transparent 0%,
+      transparent 35%,
+      rgba(255, 240, 200, 0.18) 48%,
+      rgba(255, 240, 200, 0.32) 50%,
+      rgba(255, 240, 200, 0.18) 52%,
+      transparent 65%,
+      transparent 100%);
+    opacity: 0;
+    transition: opacity 3s ease-in;
+  }
+  .dawn-ray.show { opacity: 1; }
+  /* car headlight (Ch7) */
+  .headlight {
+    position: fixed;
+    bottom: 30%;
+    width: 80px; height: 30px;
+    background: radial-gradient(ellipse, rgba(255, 240, 200, 0.7) 0%, transparent 70%);
+    border-radius: 50%;
+    filter: blur(6px);
+    pointer-events: none;
+    z-index: 9994;
+    opacity: 0;
+  }
+  .headlight.from-left  { left: 10%; }
+  .headlight.from-right { right: 10%; }
+  .headlight.show {
+    animation: headlightPass 4s ease-in;
+  }
+  @keyframes headlightPass {
+    0%   { opacity: 0; transform: translateX(-200px); }
+    20%  { opacity: 0.9; }
+    100% { opacity: 0; transform: translateX(0); }
+  }
+
+  /* ============================================
+     STAGE / SCENE
+     ============================================ */
+  #stage {
+    position: relative; width: 100%; height: 100%;
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: 5vh 6vw 10vh;  /* extra bottom space for progress dots */
+    z-index: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink-soft) transparent;
+  }
+  #stage::-webkit-scrollbar { width: 6px; }
+  #stage::-webkit-scrollbar-track { background: transparent; }
+  #stage::-webkit-scrollbar-thumb { background: var(--ink-soft); border-radius: 3px; }
+  .scene {
+    position: relative; width: 100%; max-width: 760px;
+    min-height: calc(100vh - 15vh);  /* fill viewport minus padding so short content centers */
+    display: flex; flex-direction: column;
+    justify-content: center;
+    text-align: left;
+    z-index: 1;
+  }
+  .scene.center { align-items: center; text-align: center; }
+
+  /* title plate (chapter heading) */
+  .chapter {
+    font-size: clamp(20px, 2.4vw, 28px);
+    letter-spacing: 0.3em;
+    color: var(--ink-soft);
+    margin-bottom: 0.4em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--ink-soft);
+    padding-bottom: 0.3em;
+  }
+  .chapter-no {
+    font-size: clamp(12px, 1.2vw, 14px);
+    color: var(--blood);
+    letter-spacing: 0.4em;
+    margin-bottom: 1.2em;
+  }
+  .scene h1 {
+    font-size: clamp(28px, 4vw, 48px);
+    letter-spacing: 0.15em;
+    color: var(--ink);
+    margin-bottom: 0.4em;
+    line-height: 1.2;
+  }
+  .scene h2 {
+    font-size: clamp(20px, 2.6vw, 30px);
+    color: var(--ink-soft);
+    margin-bottom: 0.8em;
+    font-weight: normal;
+    font-style: italic;
+  }
+
+  /* prose paragraphs */
+  .prose {
+    font-size: clamp(15px, 1.6vw, 19px);
+    line-height: 1.85;
+    color: var(--ink);
+    margin: 0.5em 0;
+    letter-spacing: 0.04em;
+  }
+  .prose.indent { text-indent: 2em; }
+  .prose.soft   { color: var(--ink-soft); }
+  .prose.blood  { color: var(--blood); }
+  .prose.whisper { font-style: italic; color: var(--ink-soft); font-size: 0.92em; }
+  .prose.drift  {
+    font-size: clamp(13px, 1.3vw, 16px);
+    color: var(--ink-soft);
+    margin: 0.2em 0;
+  }
+
+  /* the typewriter cursor */
+  .cursor {
+    display: inline-block;
+    width: 0.55em; height: 1em;
+    background: var(--ink);
+    margin-left: 0.1em;
+    vertical-align: text-bottom;
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink { 0%,49%{opacity:1} 50%,100%{opacity:0} }
+
+  /* ============================================
+     THE LETTER (prologue)
+     ============================================ */
+  .letter {
+    background: #f0e4c8;
+    border: 1px solid var(--ink-soft);
+    padding: 2.2em 2.6em;
+    box-shadow:
+      0 2px 0 var(--ink-soft),
+      0 10px 30px rgba(0,0,0,0.4),
+      inset 0 0 60px rgba(180,140,80,0.15);
+    transform: rotate(-1.2deg);
+    position: relative;
+  }
+  .letter::before {
+    content: "";
+    position: absolute;
+    top: -8px; left: 50%;
+    transform: translateX(-50%);
+    width: 100px; height: 18px;
+    background: rgba(180,150,80,0.5);
+    border: 1px dashed var(--ink-soft);
+  }
+  .letter .to {
+    font-size: 1.05em;
+    margin-bottom: 1.2em;
+  }
+  .letter .sig {
+    text-align: right;
+    margin-top: 1.5em;
+    font-style: italic;
+  }
+  .letter .stamp {
+    position: absolute;
+    top: 1em; right: 1em;
+    width: 70px; height: 70px;
+    border: 2px solid var(--blood);
+    color: var(--blood);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center;
+    font-size: 0.7em;
+    line-height: 1.1;
+    letter-spacing: 0.1em;
+    transform: rotate(15deg);
+    opacity: 0.75;
+  }
+
+  /* ============================================
+     CHOICES
+     ============================================ */
+  .choices {
+    margin-top: 2.5em;
+    display: flex; flex-direction: column;
+    gap: 0.7em;
+  }
+  .choices.center { align-items: center; }
+  .choice {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--ink-soft);
+    padding: 0.7em 1.2em;
+    font-family: inherit;
+    font-size: clamp(14px, 1.4vw, 16px);
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease-out;
+    min-width: 280px;
+  }
+  .choice:hover:not(:disabled) {
+    background: var(--ink);
+    color: var(--paper);
+    transform: translateX(6px);
+  }
+  .choice:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .choice .key {
+    color: var(--blood);
+    margin-right: 0.6em;
+    font-weight: bold;
+  }
+  .choice:hover .key { color: var(--paper); }
+
+  /* big primary call-to-action */
+  .cta {
+    margin-top: 2em;
+    background: var(--blood);
+    color: var(--paper);
+    border: none;
+    padding: 0.9em 2em;
+    font-family: inherit;
+    font-size: clamp(15px, 1.5vw, 18px);
+    letter-spacing: 0.25em;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s ease-out;
+  }
+  .cta:hover { background: var(--ink); letter-spacing: 0.35em; }
+
+  /* ============================================
+     COUNTDOWN BAR (timed choice)
+     ============================================ */
+  .countdown {
+    position: relative;
+    height: 3px;
+    background: var(--ink-soft);
+    margin: 1.5em 0 1em;
+    overflow: hidden;
+    opacity: 0.6;
+  }
+  .countdown .fill {
+    position: absolute; inset: 0;
+    background: var(--blood);
+    transform-origin: left;
+  }
+  .countdown-text {
+    font-size: 0.8em;
+    color: var(--blood);
+    text-align: right;
+    margin-top: 0.3em;
+  }
+
+  /* ============================================
+     PHOTO PLATE (inserted illustrations)
+     ============================================ */
+  .photo-plate {
+    background: #f4ecdc;
+    padding: 14px 14px 36px;
+    box-shadow:
+      0 1px 0 rgba(0,0,0,0.2),
+      0 8px 30px rgba(0,0,0,0.5),
+      inset 0 0 50px rgba(160,120,60,0.12);
+    display: inline-block;
+    margin: 1.5em auto;
+    position: relative;
+    max-width: 100%;
+  }
+  .photo-plate.tilt-l { transform: rotate(-1.5deg); }
+  .photo-plate.tilt-r { transform: rotate(1.2deg); }
+  .photo-plate .photo-img {
+    display: block;
+    width: 100%;
+    max-width: 520px;
+    height: auto;
+    filter:
+      sepia(0.18)
+      contrast(0.95)
+      brightness(0.92)
+      saturate(0.85);
+  }
+  .photo-plate .photo-caption {
+    position: absolute;
+    bottom: 10px;
+    left: 0; right: 0;
+    text-align: center;
+    font-family: "Special Elite", monospace;
+    font-size: 0.78em;
+    color: var(--ink-soft);
+    letter-spacing: 0.05em;
+  }
+  .photo-plate .photo-caption::before {
+    content: "— ";
+  }
+  .photo-plate .photo-caption::after {
+    content: " —";
+  }
+  .photo-wrap {
+    text-align: center;
+    margin: 1.5em 0 2em;
+  }
+  /* photo fades in slowly, like developing */
+  .photo-plate.fade-in-photo {
+    animation: photoDevelop 2.4s ease-out;
+  }
+  @keyframes photoDevelop {
+    0%   { opacity: 0; filter: brightness(2.5) contrast(0.4) sepia(0.5); }
+    40%  { opacity: 0.3; filter: brightness(1.8) contrast(0.6) sepia(0.4); }
+    100% { opacity: 1; filter: brightness(1) contrast(0.95) sepia(0.18); }
+  }
+  .redborder {
+    position: fixed; inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 0 transparent;
+    z-index: 9990;
+    transition: box-shadow 0.5s ease-out;
+  }
+  .redborder.warn {
+    box-shadow: inset 0 0 120px 30px rgba(139,26,26,0.6);
+  }
+  .redborder.danger {
+    box-shadow: inset 0 0 200px 80px rgba(139,26,26,0.85);
+    animation: pulseRed 1.4s ease-in-out infinite;
+  }
+  @keyframes pulseRed {
+    0%,100% { box-shadow: inset 0 0 200px 80px rgba(139,26,26,0.85); }
+    50%     { box-shadow: inset 0 0 250px 100px rgba(201,42,42,0.95); }
+  }
+
+  /* black screen flash */
+  .blackout {
+    position: fixed; inset: 0;
+    background: #000;
+    z-index: 9999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s ease-out;
+  }
+  .blackout.on { opacity: 1; }
+
+  /* a single white screen flash */
+  .whiteflash {
+    position: fixed; inset: 0;
+    background: #fff;
+    z-index: 9999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease-out;
+  }
+  .whiteflash.on { opacity: 0.9; }
+
+  /* shake */
+  .shake { animation: shake 0.4s linear; }
+  @keyframes shake {
+    0%,100% { transform: translate(0,0); }
+    20% { transform: translate(-4px, 2px); }
+    40% { transform: translate(5px, -3px); }
+    60% { transform: translate(-3px, -4px); }
+    80% { transform: translate(2px, 5px); }
+  }
+
+  /* the figure (silhouette in window) */
+  .figure {
+    position: absolute;
+    width: 60px; height: 120px;
+    bottom: 30%;
+    right: 18%;
+    background: var(--ink);
+    border-radius: 30px 30px 0 0;
+    opacity: 0;
+    transition: opacity 0.6s ease-out;
+    filter: blur(0.5px);
+  }
+  .figure::before {
+    content: "";
+    position: absolute;
+    top: -28px; left: 50%;
+    transform: translateX(-50%);
+    width: 36px; height: 36px;
+    background: var(--ink);
+    border-radius: 50%;
+  }
+  .figure.show { opacity: 0.85; }
+
+  /* mirror frame */
+  .mirror {
+    width: 220px; height: 320px;
+    margin: 1.5em auto;
+    background: linear-gradient(180deg,
+      #f5e6c8 0%, #d9c19a 100%);
+    border: 8px solid #5a3a20;
+    box-shadow:
+      inset 0 0 30px rgba(0,0,0,0.3),
+      0 6px 20px rgba(0,0,0,0.4);
+    position: relative;
+    overflow: hidden;
+  }
+  .mirror::before {
+    /* the silhouette in the mirror */
+    content: "";
+    position: absolute;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 90px; height: 220px;
+    background: var(--ink);
+    border-radius: 45px 45px 0 0;
+    opacity: 0.85;
+  }
+  .mirror::after {
+    content: "";
+    position: absolute;
+    top: 30px; left: 50%;
+    transform: translateX(-50%);
+    width: 60px; height: 60px;
+    background: var(--ink);
+    border-radius: 50%;
+    opacity: 0.9;
+  }
+
+  /* ============================================
+     PROGRESS / CHAPTER FOOTER
+     ============================================ */
+  #progress {
+    position: fixed;
+    bottom: 18px; left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    display: flex; gap: 8px;
+    opacity: 0.5;
+  }
+  #progress .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--ink-soft);
+    transition: all 0.4s ease;
+  }
+  #progress .dot.active {
+    background: var(--blood);
+    transform: scale(1.6);
+  }
+  #progress .dot.done {
+    background: var(--ink);
+  }
+
+  /* HUD: chapter + timer */
+  #hud {
+    position: fixed;
+    top: 18px; left: 24px;
+    z-index: 100;
+    font-size: 0.75em;
+    color: var(--ink-soft);
+    letter-spacing: 0.25em;
+  }
+  #hud .item-no { color: var(--blood); }
+
+  /* the SCP stamp (used in end cards) */
+  .scp-stamp {
+    display: inline-block;
+    border: 3px solid var(--blood);
+    color: var(--blood);
+    padding: 0.4em 1em;
+    font-size: 0.8em;
+    letter-spacing: 0.3em;
+    transform: rotate(-3deg);
+    margin: 1em 0;
+  }
+
+  /* ending screen */
+  .ending {
+    text-align: center;
+  }
+  .ending h1 {
+    color: var(--ink);
+    margin-bottom: 0.4em;
+  }
+  .ending .tag {
+    display: inline-block;
+    padding: 0.3em 1em;
+    border: 1px solid var(--ink-soft);
+    font-size: 0.75em;
+    letter-spacing: 0.4em;
+    margin-bottom: 1.5em;
+  }
+  .ending .tag.good { color: var(--paper); background: #4a6b3a; border-color: #4a6b3a; }
+  .ending .tag.bad  { color: var(--paper); background: var(--blood); border-color: var(--blood); }
+  .ending .tag.meta { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+  .ending .tag.hollow{ color: var(--paper); background: #2a1f14; border-color: #2a1f14; }
+
+  /* restart button */
+  .restart {
+    margin-top: 2.5em;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--ink);
+    padding: 0.7em 2em;
+    font-family: inherit;
+    font-size: 0.9em;
+    letter-spacing: 0.2em;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .restart:hover { background: var(--ink); color: var(--paper); }
+
+  /* utility */
+  .hidden { display: none !important; }
+  .faded { opacity: 0.5; }
+
+  /* scene transitions */
+  .scene.fade-in {
+    animation: fadeIn 0.8s ease-out;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* === responsive tweaks === */
+  @media (max-width: 600px) {
+    .letter { padding: 1.6em; }
+    .choice { min-width: unset; width: 100%; }
+    #stage { padding: 5vh 5vw; }
+  }
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="stage"></div>
+  <div id="progress"></div>
+  <div id="hud"></div>
+  <div class="redborder" id="redborder"></div>
+  <div class="blackout" id="blackout"></div>
+  <div class="whiteflash" id="whiteflash"></div>
+  <div class="scanlines"></div>
+  <div class="stain" id="stain1"></div>
+  <div class="stain" id="stain2"></div>
+  <div class="stain" id="stain3"></div>
+  <div class="tv-screen" id="tvscreen" style="display:none">
+    <div class="tv-content"><div class="tv-static"></div></div>
+  </div>
+  <div class="dawn-ray" id="dawnray"></div>
+  <div class="headlight from-left" id="headlight1"></div>
+  <div class="headlight from-right" id="headlight2"></div>
+</div>
+
+<script>
+"use strict";
+/* =============================================================
+   SCP-2310 · I AM SARAH PALMER
+   A single-file narrative browser game.
+   State machine + typewriter + atmospheric Web Audio.
+   ============================================================= */
+
+/* ---------- AUDIO (Web Audio API synthesis, no external assets) ---------- */
+const Audio = (() => {
+  let ctx = null;
+  const ensure = () => {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      ctx = new AC();
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  };
+
+  // typewriter click
+  const click = (vol = 0.05) => {
+    const c = ensure();
+    const t = c.currentTime;
+    const buf = c.createBuffer(1, 1024, c.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < 1024; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / 60);
+    }
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const g = c.createGain();
+    g.gain.value = vol;
+    src.connect(g).connect(c.destination);
+    src.start(t);
+  };
+
+  // low ominous drone
+  const drone = (freq = 60, dur = 4) => {
+    const c = ensure();
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(0, c.currentTime);
+    g.gain.linearRampToValueAtTime(0.18, c.currentTime + 0.6);
+    g.gain.linearRampToValueAtTime(0, c.currentTime + dur);
+    osc.connect(g).connect(c.destination);
+    osc.start();
+    osc.stop(c.currentTime + dur);
+  };
+
+  // sharp dissonant stab
+  const stab = () => {
+    const c = ensure();
+    const t = c.currentTime;
+    [220, 233, 277].forEach((f, i) => {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = "sawtooth";
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.05, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+      o.connect(g).connect(c.destination);
+      o.start(t);
+      o.stop(t + 0.6);
+    });
+  };
+
+  // gentle piano-like tone (additive sines)
+  const note = (freq = 440, dur = 1.2) => {
+    const c = ensure();
+    const t = c.currentTime;
+    [1, 2, 3].forEach((h, i) => {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = "sine";
+      o.frequency.value = freq * h;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.07 / (i + 1), t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(c.destination);
+      o.start(t);
+      o.stop(t + dur);
+    });
+  };
+
+  // soft chord
+  const chord = (freqs, dur = 3) => {
+    freqs.forEach(f => note(f, dur));
+  };
+
+  // heartbeat
+  const heartbeat = () => {
+    const c = ensure();
+    const t = c.currentTime;
+    [0, 0.18].forEach(off => {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = "sine";
+      o.frequency.value = 50;
+      o.frequency.exponentialRampToValueAtTime(35, t + off + 0.1);
+      g.gain.setValueAtTime(0, t + off);
+      g.gain.linearRampToValueAtTime(0.4, t + off + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.2);
+      o.connect(g).connect(c.destination);
+      o.start(t + off);
+      o.stop(t + off + 0.25);
+    });
+  };
+
+  // distant TV 9/11 alert (white noise + tonal pulse)
+  const tvAlert = (dur = 6) => {
+    const c = ensure();
+    const t = c.currentTime;
+    // white noise
+    const buf = c.createBuffer(1, c.sampleRate * dur, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      d[i] = (Math.random() * 2 - 1) * 0.15;
+    }
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const ng = c.createGain();
+    ng.gain.value = 0.06;
+    const filter = c.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 800;
+    filter.Q.value = 0.8;
+    src.connect(filter).connect(ng).connect(c.destination);
+    src.start(t);
+    // distant siren pulse
+    [0, 1.2, 2.6, 4.1].forEach(off => {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(700, t + off);
+      o.frequency.exponentialRampToValueAtTime(500, t + off + 0.6);
+      g.gain.setValueAtTime(0, t + off);
+      g.gain.linearRampToValueAtTime(0.04, t + off + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.7);
+      o.connect(g).connect(c.destination);
+      o.start(t + off);
+      o.stop(t + off + 0.8);
+    });
+  };
+
+  // wind / outside atmosphere
+  const wind = (dur = 5) => {
+    const c = ensure();
+    const t = c.currentTime;
+    const buf = c.createBuffer(1, c.sampleRate * dur, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      d[i] = (Math.random() * 2 - 1) * 0.05;
+    }
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const filter = c.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 400;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.15, t + 1);
+    g.gain.linearRampToValueAtTime(0, t + dur);
+    src.connect(filter).connect(g).connect(c.destination);
+    src.start(t);
+  };
+
+  // car engine approaching
+  const carEngine = (dur = 3) => {
+    const c = ensure();
+    const t = c.currentTime;
+    // idle rumble
+    [80, 160].forEach((f, i) => {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = "sawtooth";
+      o.frequency.value = f;
+      o.frequency.linearRampToValueAtTime(f * 1.5, t + dur);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.04 / (i + 1), t + 0.3);
+      g.gain.linearRampToValueAtTime(0, t + dur);
+      o.connect(g).connect(c.destination);
+      o.start(t);
+      o.stop(t + dur);
+    });
+    // tire on gravel
+    const buf = c.createBuffer(1, c.sampleRate * dur, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      d[i] = (Math.random() * 2 - 1) * 0.03 * Math.exp(-i / (c.sampleRate * 0.5));
+    }
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const ng = c.createGain();
+    ng.gain.value = 0.4;
+    const flt = c.createBiquadFilter();
+    flt.type = "highpass";
+    flt.frequency.value = 2000;
+    src.connect(flt).connect(ng).connect(c.destination);
+    src.start(t);
+  };
+
+  // car door closing
+  const carDoor = () => {
+    const c = ensure();
+    const t = c.currentTime;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = "square";
+    o.frequency.setValueAtTime(80, t);
+    o.frequency.exponentialRampToValueAtTime(40, t + 0.15);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.3, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    o.connect(g).connect(c.destination);
+    o.start(t);
+    o.stop(t + 0.4);
+  };
+
+  // footsteps on porch
+  const footsteps = (n = 4) => {
+    const c = ensure();
+    const t = c.currentTime;
+    for (let i = 0; i < n; i++) {
+      const off = i * 0.5;
+      // wood creak
+      const buf = c.createBuffer(1, 1024, c.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let j = 0; j < 1024; j++) {
+        d[j] = (Math.random() * 2 - 1) * Math.exp(-j / 200);
+      }
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      const g = c.createGain();
+      g.gain.value = 0.15;
+      const flt = c.createBiquadFilter();
+      flt.type = "bandpass";
+      flt.frequency.value = 300;
+      flt.Q.value = 2;
+      src.connect(flt).connect(g).connect(c.destination);
+      src.start(t + off);
+    }
+  };
+
+  // knocked on door (3-5 times)
+  const knock = (n = 3) => {
+    const c = ensure();
+    const t = c.currentTime;
+    for (let i = 0; i < n; i++) {
+      const off = i * 0.7;
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(180, t + off);
+      o.frequency.exponentialRampToValueAtTime(60, t + off + 0.05);
+      g.gain.setValueAtTime(0, t + off);
+      g.gain.linearRampToValueAtTime(0.3, t + off + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.2);
+      o.connect(g).connect(c.destination);
+      o.start(t + off);
+      o.stop(t + off + 0.25);
+    }
+  };
+
+  // "Sarah" name spoken (vocoder-like formant)
+  const sayName = () => {
+    const c = ensure();
+    const t = c.currentTime;
+    // two formants moving like a "Sa-rah" syllable
+    [0, 0.35].forEach(off => {
+      [600, 1200, 2400].forEach((f, i) => {
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.type = i === 0 ? "sawtooth" : "sine";
+        o.frequency.setValueAtTime(f, t + off);
+        o.frequency.linearRampToValueAtTime(f * 0.6, t + off + 0.3);
+        g.gain.setValueAtTime(0, t + off);
+        g.gain.linearRampToValueAtTime(0.06 / (i + 1), t + off + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.35);
+        o.connect(g).connect(c.destination);
+        o.start(t + off);
+        o.stop(t + off + 0.4);
+      });
+    });
+  };
+
+  return { click, drone, stab, note, chord, heartbeat, tvAlert, wind, carEngine, carDoor, footsteps, knock, sayName, ensure };
+})();
+
+/* ---------- STAGE + TYPEWRITER ---------- */
+const stage = document.getElementById("stage");
+const progressEl = document.getElementById("progress");
+const hudEl = document.getElementById("hud");
+const redborderEl = document.getElementById("redborder");
+const blackoutEl = document.getElementById("blackout");
+const whiteflashEl = document.getElementById("whiteflash");
+
+const setRedBorder = (mode) => redborderEl.className = "redborder " + (mode || "");
+const blackout = (on) => blackoutEl.classList.toggle("on", on);
+const whiteflash = (on) => whiteflashEl.classList.toggle("on", on);
+const shake = () => {
+  document.getElementById("game").classList.add("shake");
+  setTimeout(() => document.getElementById("game").classList.remove("shake"), 400);
+};
+
+const render = (html) => {
+  stage.innerHTML = `<div class="scene fade-in">${html}</div>`;
+};
+const clear = () => { stage.innerHTML = ""; };
+
+/* ---------- ATMOSPHERIC ELEMENT HELPERS ---------- */
+const tvscreen = document.getElementById("tvscreen");
+const dawnray = document.getElementById("dawnray");
+const headlight1 = document.getElementById("headlight1");
+const headlight2 = document.getElementById("headlight2");
+const stains = [
+  document.getElementById("stain1"),
+  document.getElementById("stain2"),
+  document.getElementById("stain3")
+];
+
+const setTV = (on) => {
+  if (on) {
+    tvscreen.style.display = "block";
+    tvscreen.classList.add("tv-on");
+  } else {
+    tvscreen.style.display = "none";
+  }
+};
+const showDawn = () => {
+  dawnray.classList.add("show");
+};
+const hideDawn = () => {
+  dawnray.classList.remove("show");
+};
+const carApproach = (side = "left") => {
+  if (side === "left") {
+    headlight1.classList.remove("show");
+    void headlight1.offsetWidth;
+    headlight1.classList.add("show");
+  } else {
+    headlight2.classList.remove("show");
+    void headlight2.offsetWidth;
+    headlight2.classList.add("show");
+  }
+};
+const addStain = (n, x, y) => {
+  if (!stains[n]) return;
+  stains[n].style.left = x + "%";
+  stains[n].style.top = y + "%";
+  stains[n].classList.add("show");
+};
+const clearStains = () => {
+  stains.forEach(s => s && s.classList.remove("show"));
+};
+
+/* switch per-chapter body class (color temp) */
+const setChapterClass = (n) => {
+  document.body.className = n ? `ch-${n}` : "";
+};
+
+/* ---------- PHOTO PLATE INSERTION ---------- */
+const insertPhoto = (src, caption = "", tilt = "l") => {
+  const wrap = document.createElement("div");
+  wrap.className = "photo-wrap";
+  wrap.innerHTML = `
+    <div class="photo-plate tilt-${tilt} fade-in-photo">
+      <img class="photo-img" src="${src}" alt="${caption}" />
+      ${caption ? `<div class="photo-caption">${caption}</div>` : ""}
+    </div>
+  `;
+  stage.querySelector(".scene").appendChild(wrap);
+  return wrap;
+};
+
+/* typewriter for a string -> returns a Promise that resolves when done */
+const typewrite = (text, opts = {}) => {
+  return new Promise(resolve => {
+    const speed = opts.speed ?? 30;
+    const clickVol = opts.clickVol ?? 0.04;
+    const skipClick = opts.noClick ?? false;
+    const targetSel = opts.target; // optional CSS selector to write into
+    const target = targetSel ? document.querySelector(targetSel) : null;
+    if (!target) { resolve(); return; }
+    let i = 0;
+    target.textContent = "";
+    const tick = () => {
+      if (i >= text.length) {
+        resolve();
+        return;
+      }
+      const ch = text[i++];
+      target.textContent += ch;
+      if (!skipClick && /\S/.test(ch)) Audio.click(clickVol);
+      setTimeout(tick, speed);
+    };
+    tick();
+  });
+};
+
+/* write into a container, paragraph by paragraph, with a small pause */
+const writeProse = async (paragraphs, opts = {}) => {
+  const speed = opts.speed ?? 28;
+  for (const p of paragraphs) {
+    const el = document.createElement("p");
+    el.className = p.cls || "prose";
+    stage.querySelector(".scene").appendChild(el);
+    await typewrite(p.text, { speed, clickVol: 0.035, target: getSelFor(el) });
+    await wait(p.pause ?? 250);
+  }
+};
+const getSelFor = (el) => {
+  el.setAttribute("data-tw", "1");
+  return "[data-tw='1']:last-of-type";
+};
+/* simpler version that creates a new p, types into it, returns when done */
+const writeP = (text, cls = "prose", speed = 55, pause = 600) => {
+  return new Promise(async (resolve) => {
+    const el = document.createElement("p");
+    el.className = cls;
+    el.setAttribute("data-tw", "1");
+    stage.querySelector(".scene").appendChild(el);
+    el.textContent = "";
+    let i = 0;
+    const tick = () => {
+      if (i >= text.length) { resolve(); return; }
+      const ch = text[i++];
+      el.textContent += ch;
+      if (/\S/.test(ch)) Audio.click(0.035);
+      setTimeout(tick, speed);
+    };
+    tick();
+    // resolve after duration
+    setTimeout(resolve, text.length * speed + pause);
+  });
+};
+
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+/* ---------- PROGRESS / HUD ---------- */
+const TOTAL_STEPS = 6;
+const setProgress = (step) => {
+  let html = "";
+  for (let i = 0; i < TOTAL_STEPS; i++) {
+    let cls = "dot";
+    if (i < step) cls += " done";
+    if (i === step) cls += " active";
+    html += `<div class="${cls}"></div>`;
+  }
+  progressEl.innerHTML = html;
+};
+const setHUD = (txt) => {
+  hudEl.innerHTML = `<span class="item-no">SCP-2310</span> &nbsp;·&nbsp; ${txt}`;
+};
+
+/* ---------- THE STORY ---------- */
+/* each "scene" is a function returning a Promise. */
+/* we keep state in a tiny object: { path: [] } to drive ending choice. */
+
+const story = {
+  state: { path: [], ending: null }
+};
+
+/* ============ PROLOGUE: THE LETTER ============ */
+async function prologue() {
+  setProgress(0);
+  setHUD("Prologue · 来信");
+  setRedBorder("");
+  render(`
+    <div class="chapter-no">PROLOGUE</div>
+    <h1>一封没有寄出的信</h1>
+    <div class="prose soft">你不知道为什么会留着这封信三年。</div>
+    <div class="letter" id="letter">
+      <div class="stamp">RETURN<br>TO<br>SENDER</div>
+      <div class="to">亲爱的陌生人：</div>
+      <div class="prose indent" id="L1"></div>
+      <div class="prose indent" id="L2"></div>
+      <div class="prose indent" id="L3"></div>
+      <div class="prose indent" id="L4"></div>
+      <div class="prose indent" id="L5"></div>
+      <div class="sig">——S</div>
+    </div>
+  `);
+
+  await typewrite("我住在一栋很老很老的房子里，马里兰州，安妮·阿伦德尔郡。", { speed: 40, target: "#L1" });
+  await wait(400);
+  await typewrite("我今年 42 岁。我没有孩子。我没有丈夫。我的邻居们都很久没来看我了。", { speed: 40, target: "#L2" });
+  await wait(400);
+  await typewrite("如果你来，请从后门进。门没锁。", { speed: 40, target: "#L3" });
+  await wait(400);
+  await typewrite("请不要问为什么。", { speed: 40, target: "#L4" });
+  await wait(400);
+  await typewrite("如果你能读到这封信——谢谢你。我等你。", { speed: 40, target: "#L5" });
+  await wait(1500);
+
+  // ambient: low drone
+  Audio.drone(55, 4);
+
+  // photo of the letter
+  await wait(800);
+  insertPhoto("img/00-letter.png", "Letter recovered at Site 115, dated 3 years prior", "r");
+  await wait(2500);
+
+  const btn = document.createElement("button");
+  btn.className = "cta";
+  btn.textContent = "去 那 栋 房 子";
+  stage.querySelector(".scene").appendChild(btn);
+  btn.onclick = () => { story.state.path.push("prologue"); chapter1(); };
+}
+
+/* ============ CH1: ARRIVAL ============ */
+async function chapter1() {
+  setProgress(1);
+  setHUD("Chapter I · 抵达");
+  setRedBorder("");
+  setChapterClass(1);
+
+  render(`
+    <div class="chapter-no">CHAPTER I</div>
+    <h1>抵 达</h1>
+    <div class="prose soft">2026 年 7 月 · 黄昏 · 马里兰州</div>
+    <div class="figure" id="figure"></div>
+  `);
+
+  await wait(800);
+  insertPhoto("img/01-house-dusk.png", "2310 House, Anne Arundel County, MD. Unknown date.", "l");
+  await wait(2500);
+
+  await wait(800);
+  // silhouette appears in window
+  const fig = document.getElementById("figure");
+  fig.classList.add("show");
+  Audio.drone(58, 2);
+  await wait(1500);
+  fig.classList.remove("show");
+  await wait(500);
+
+  await writeP("你把车停在路边。引擎熄了。", "prose");
+  await writeP("房子比你想象的更老。屋顶塌了一角。墙皮整片剥落。", "prose");
+  await writeP("你不知道为什么，胸口发紧。", "prose whisper");
+  await wait(800);
+
+  await writeP("你走到前门。敲门。", "prose");
+  await writeP("没人应。", "prose soft");
+  await writeP("你又敲。", "prose");
+  await writeP("还是没有。", "prose soft");
+  await wait(600);
+
+  const choices = document.createElement("div");
+  choices.className = "choices";
+  choices.innerHTML = `
+    <button class="choice" data-k="A"><span class="key">[A]</span> 离开。这不是你该来的地方。</button>
+    <button class="choice" data-k="B"><span class="key">[B]</span> 推门进去。万一人出了事。</button>
+    <button class="choice" data-k="C"><span class="key">[C]</span> 绕到后门。信里说了，从后门进。</button>
+  `;
+  stage.querySelector(".scene").appendChild(choices);
+
+  // no matter which: you enter. the anomaly wants helpful hearts.
+  choices.querySelectorAll(".choice").forEach(btn => {
+    btn.onclick = () => {
+      Audio.click(0.08);
+      choices.querySelectorAll(".choice").forEach(b => b.disabled = true);
+      story.state.path.push("ch1:" + btn.dataset.k);
+      // delay
+      wait(400).then(() => chapter2());
+    };
+  });
+}
+
+/* ============ CH2: LIVING ROOM ============ */
+async function chapter2() {
+  setProgress(2);
+  setHUD("Chapter II · 客厅");
+  setRedBorder("");
+  setChapterClass(2);
+  setTV(true);
+
+  render(`
+    <div class="chapter-no">CHAPTER II</div>
+    <h1>客 厅</h1>
+  `);
+
+  Audio.drone(50, 5);
+  Audio.tvAlert(8);
+
+  await wait(400);
+  insertPhoto("img/02-livingroom-tv.png", "Site 115 evidence photo #2310-0093", "r");
+  await wait(2500);
+
+  // ===== 通用开场：所有路径都会看到的 =====
+  await writeP("门没锁。", "prose blood");
+  await wait(400);
+  await writeP("屋里有股味道——旧报纸、樟脑、还有一点点咖啡。", "prose");
+  await writeP("客厅的灯不亮，但电视在播。", "prose");
+  await writeP("屏幕上是一架飞机撞进大楼。", "prose whisper");
+  await writeP("频道是循环的。", "prose whisper");
+  await wait(600);
+
+  await writeP("茶几上有一杯咖啡。", "prose");
+  await writeP("是凉的。", "prose soft");
+  await writeP("——你不知道为什么觉得它应该还热着。", "prose whisper");
+  await wait(400);
+
+  await writeP("墙上有一张照片。", "prose");
+  await writeP("一个棕发女性，42 岁左右，在笑。", "prose");
+  await writeP("你看着她的脸。", "prose");
+  await writeP("很面熟。", "prose blood");
+  await wait(800);
+
+  // ===== 给选项 =====
+  const choices = document.createElement("div");
+  choices.className = "choices";
+  choices.innerHTML = `
+    <button class="choice" data-k="A"><span class="key">[A]</span> 坐下。休息一下。</button>
+    <button class="choice" data-k="B"><span class="key">[B]</span> 上二楼。卧室也许有人。</button>
+    <button class="choice" data-k="C"><span class="key">[C]</span> 去地下室。那里好像有声音。</button>
+  `;
+  stage.querySelector(".scene").appendChild(choices);
+
+  choices.querySelectorAll(".choice").forEach(btn => {
+    btn.onclick = () => {
+      Audio.click(0.08);
+      choices.querySelectorAll(".choice").forEach(b => b.disabled = true);
+      story.state.path.push("ch2:" + btn.dataset.k);
+      wait(400).then(() => chapter3(btn.dataset.k));
+    };
+  });
+}
+
+/* ============ CH3: THE MIRROR ============ */
+async function chapter3(prev) {
+  setProgress(3);
+  setHUD("Chapter III · 镜子");
+  setRedBorder("warn");
+  setChapterClass(3);
+
+  render(`<div class="chapter-no">CHAPTER III</div><h1>镜 子</h1>`);
+
+  // ============================================
+  // 三条独立路径，根据 Ch2 选择进入
+  // ============================================
+  if (prev === "A") {
+    // ----- 路径 A：坐下 / 沙发困住你 -----
+    Audio.drone(48, 4);
+    await writeP("你坐下了。", "prose");
+    await writeP("沙发很软。布面是旧的，浅棕色，扶手磨得发亮。", "prose");
+    await writeP("——像是被一个人的手摩挲了几千次。", "prose whisper");
+    await writeP("——像为你量过尺寸。", "prose whisper");
+    await wait(800);
+
+    await writeP("你盯着电视看了很久。", "prose");
+    await writeP("屏幕上一架飞机撞进大楼。", "prose blood");
+    await writeP("撞进大楼。", "prose blood");
+    await writeP("撞进大楼。", "prose blood");
+    await writeP("画面切回开头。又一架飞机。又一次。", "prose whisper");
+    await wait(600);
+
+    await writeP("你想站起来。", "prose");
+    await writeP("……", "prose");
+    await writeP("站不起来。", "prose blood");
+    await wait(800);
+
+    await writeP("你低头看自己的手。", "prose");
+    await writeP("——是陌生的。", "prose");
+    await writeP("——不，不是陌生。", "prose whisper");
+    await writeP("——是太熟悉。", "prose blood");
+    await writeP("——熟悉得你叫不出它的主人。", "prose whisper");
+    await writeP("你想起你刚才在车里……你不是……", "prose whisper");
+    await writeP("你停住了。", "prose soft");
+    await writeP("你不知道你为什么停住了。", "prose soft");
+    await wait(1000);
+
+    // 站起来，去二楼
+    await writeP("你最后还是站起来了。", "prose");
+    await writeP("腿发软。但你必须——你必须去二楼。", "prose");
+    await writeP("你不知道\u201C必须\u201D这个词从哪来。", "prose whisper");
+    await writeP("但它在拉你。", "prose whisper");
+    await writeP("楼梯。走廊。一扇门。", "prose");
+    await writeP("门没关。", "prose soft");
+    await wait(600);
+
+  } else if (prev === "B") {
+    // ----- 路径 B：直接上二楼 -----
+    Audio.drone(52, 3);
+    await writeP("你上了二楼。", "prose");
+    await writeP("楼梯的灯坏了一半。墙皮剥落。", "prose");
+    await writeP("——但墙角有擦过的痕迹。", "prose whisper");
+    await writeP("——像是有人经常上下楼。", "prose whisper");
+    await writeP("——手是小的。", "prose whisper");
+    await wait(600);
+
+    await writeP("走廊尽头有一扇门。", "prose");
+    await writeP("门没关。", "prose soft");
+    await writeP("你听到里面有声音。", "prose whisper");
+    await writeP("像是有人在哼歌。", "prose whisper");
+    await writeP("是一首很老的歌。", "prose whisper");
+    await writeP("——你不认识。", "prose");
+    await writeP("——但你快要跟着哼了。", "prose blood");
+    await writeP("你推门进去。", "prose");
+    await wait(600);
+
+  } else {
+    // ----- 路径 C：地下室被吓到，转身上楼 -----
+    Audio.drone(55, 3);
+    setRedBorder("danger");
+    await writeP("你下到一半。", "prose");
+    await writeP("地下室传出来的声音让你停住了。", "prose");
+    await writeP("是女人的声音，不止一个。", "prose");
+    await writeP("她们在吵架。", "prose whisper");
+    await writeP("——「你出去！这是我家！」", "prose blood");
+    await writeP("——「我也是 Sarah！」", "prose blood");
+    await writeP("——「不，你不是！你才来几个月！」", "prose blood");
+    await writeP("——「出去！出去！」", "prose blood");
+    await wait(700);
+
+    await writeP("你退。", "prose");
+    await writeP("——你退得很快。", "prose");
+    await writeP("你不想在这个时候下去。", "prose");
+    await writeP("你先上了楼。", "prose");
+    await wait(600);
+
+    await writeP("你上到二楼。", "prose");
+    await writeP("腿发软。手心出汗。", "prose whisper");
+    await writeP("你需要坐下。", "prose whisper");
+    await writeP("走廊尽头有一扇门。", "prose");
+    await writeP("门没关。", "prose soft");
+    await writeP("你推门进去了。", "prose");
+    await wait(600);
+  }
+
+  // ============================================
+  // 共同段：镜子 / 身份强制替换
+  // ============================================
+  await writeP("卧室里有面镜子。", "prose");
+  await writeP("你走过去。", "prose");
+  await wait(800);
+
+  // white flash, then mirror appears
+  whiteflash(true);
+  setTimeout(() => whiteflash(false), 200);
+
+  // photo of the mirror scene (replaces the CSS mirror)
+  insertPhoto("img/03-mirror-sarah.png", "2310-A cognitive substitution, captured by 115-CCTV", "l");
+  await wait(2500);
+
+  Audio.stab();
+  shake();
+  setRedBorder("danger");
+  await wait(900);
+
+  await writeP("你看着镜子。", "prose");
+  await writeP("里面站着一个女人。", "prose");
+  await writeP("棕发。42 岁。在笑。", "prose");
+  await writeP("——你认得她。", "prose blood");
+  await writeP("——是楼下那张照片。", "prose blood");
+  await wait(700);
+
+  await writeP("你低头。", "prose");
+  await writeP("你的手是她的手。", "prose blood");
+  await writeP("你的睡袍是她的睡袍——红色，旧的，袖口磨了边。", "prose blood");
+  await wait(700);
+
+  await writeP("你张开嘴。", "prose");
+  await writeP("你想说你叫什么。", "prose");
+  await wait(900);
+
+  // THE REPLACEMENT
+  Audio.drone(40, 3);
+  setRedBorder("danger");
+  await writeP("你想起你的名字了。", "prose");
+  await writeP("Sarah。", "prose blood");
+  await writeP("Sarah Palmer。", "prose blood");
+  await writeP("你今年 42 岁。", "prose blood");
+  await writeP("你住在这里。", "prose blood");
+  await writeP("你一直住在这里。", "prose blood");
+  await wait(1500);
+
+  await writeP("——但是。", "prose whisper");
+  await writeP("——有那么一小会儿。", "prose whisper");
+  await writeP("——你记得有个人从车里下来。", "prose whisper");
+  await writeP("——那个人，是谁？", "prose whisper");
+  await wait(1500);
+
+  // blood border relaxes
+  setRedBorder("warn");
+  Audio.heartbeat();
+
+  const choices = document.createElement("div");
+  choices.className = "choices";
+  choices.innerHTML = `
+    <button class="choice" data-k="A"><span class="key">[A]</span> 去追那个影子。去找真相。</button>
+    <button class="choice" data-k="B"><span class="key">[B]</span> 留在卧室。等它过去。</button>
+    <button class="choice" data-k="C"><span class="key">[C]</span> 下楼。你听到她们在叫你。</button>
+  `;
+  stage.querySelector(".scene").appendChild(choices);
+
+  choices.querySelectorAll(".choice").forEach(btn => {
+    btn.onclick = () => {
+      Audio.click(0.08);
+      choices.querySelectorAll(".choice").forEach(b => b.disabled = true);
+      story.state.path.push("ch3:" + btn.dataset.k);
+      wait(400).then(() => chapter4(btn.dataset.k));
+    };
+  });
+}
+
+/* ============ CH4: THE OTHERS ============ */
+async function chapter4(prev) {
+  setProgress(4);
+  setHUD("Chapter IV · 她们");
+  setRedBorder("warn");
+  setChapterClass(4);
+
+  render(`<div class="chapter-no">CHAPTER IV</div><h1>她 们</h1>`);
+
+  // ============================================
+  // 三条独立路径，根据 Ch3 选择进入
+  // ============================================
+  if (prev === "A") {
+    // ----- 路径 A：追影子 -----
+    await writeP("你追到门口。", "prose");
+    await writeP("那个影子在客厅。", "prose");
+    await writeP("——是你自己。", "prose blood");
+    await writeP("——在电视的反光里。", "prose whisper");
+    await writeP("电视在播 9/11。", "prose");
+    await writeP("是你一直在看。", "prose whisper");
+    await writeP("——是从你坐在沙发上那一刻起。", "prose whisper");
+    await writeP("你看着屏幕上的自己。", "prose");
+    await writeP("她穿着红色睡袍。她在笑。", "prose blood");
+    await writeP("——和你现在一样。", "prose blood");
+    await wait(1000);
+
+    await writeP("你退后一步。", "prose");
+    await writeP("屏幕里的人也退后一步。", "prose blood");
+    await writeP("——但你听到她笑。", "prose whisper");
+    await writeP("——电视没开声音。", "prose whisper");
+    await writeP("你转身。", "prose");
+    await writeP("你必须离开这栋房子。", "prose");
+    await writeP("你必须现在就走——", "prose");
+    await writeP("但你听到楼下有声音。", "prose blood");
+    await writeP("在叫你。", "prose blood");
+    await wait(800);
+
+  } else if (prev === "B") {
+    // ----- 路径 B：留在卧室 -----
+    await writeP("你坐在床边。", "prose");
+    await writeP("影子消失了。", "prose");
+    await writeP("但你听到楼下有声音。", "prose");
+    await writeP("是有人在哭。", "prose whisper");
+    await writeP("——你认得那个哭法。", "prose whisper");
+    await writeP("——是你自己的哭法。", "prose blood");
+    await wait(800);
+
+    await writeP("你等了一会儿。", "prose");
+    await writeP("哭声还在。", "prose");
+    await writeP("你没有哭。", "prose");
+    await writeP("——但你认得。", "prose whisper");
+    await writeP("——那是你十年前哭过一次的方式。", "prose whisper");
+    await writeP("——你不记得是为谁。", "prose whisper");
+    await writeP("——但你现在听到了。", "prose whisper");
+    await wait(800);
+
+    await writeP("你站起来。", "prose");
+    await writeP("——不是要去救谁。", "prose whisper");
+    await writeP("——是要去问。", "prose whisper");
+    await writeP("——是想要去认。", "prose whisper");
+    await writeP("你下了楼。", "prose");
+    await wait(600);
+
+  } else {
+    // ----- 路径 C：下楼回应 -----
+    await writeP("你下楼了。", "prose");
+    await writeP("腿发软。手心出汗。", "prose whisper");
+    await writeP("你听到她们在叫你。", "prose");
+    await writeP("——不是叫\u201C你\u201D。", "prose whisper");
+    await writeP("——是叫\u201CSarah\u201D。", "prose whisper");
+    await writeP("你回头。", "prose");
+    await writeP("你下意识回头。", "prose blood");
+    await writeP("——像被自己的名字叫住。", "prose blood");
+    await writeP("——像回家。", "prose blood");
+    await wait(1000);
+
+    await writeP("你继续下楼。", "prose");
+    await writeP("——你走得比刚才快。", "prose whisper");
+    await writeP("——你也不知道你为什么快。", "prose whisper");
+    await writeP("——你在赶一个聚会。", "prose whisper");
+    await wait(600);
+  }
+
+  // ============================================
+  // 共同段：地下室 / 三个 Sarah
+  // ============================================
+  await writeP("地下室的门开着。", "prose");
+  await writeP("灯忽明忽暗。", "prose blood");
+  await wait(500);
+
+  Audio.drone(45, 5);
+  setRedBorder("danger");
+  shake();
+
+  // insert the three Sarah silhouettes
+  const sarahTrio = document.createElement("div");
+  sarahTrio.className = "sarah-trio";
+  sarahTrio.innerHTML = `
+    <div class="sarah fade-in-slow">
+      <div class="head"></div>
+      <div class="body"></div>
+    </div>
+    <div class="sarah crying fade-in-slower">
+      <div class="head"></div>
+      <div class="body"></div>
+    </div>
+    <div class="sarah fade-in-slowest">
+      <div class="head"></div>
+      <div class="body"></div>
+    </div>
+  `;
+  stage.querySelector(".scene").appendChild(sarahTrio);
+  Audio.sayName();
+  addStain(0, 15, 60);
+  addStain(1, 80, 70);
+  await wait(2000);
+
+  // photo of three Sarahs (2310-A accumulation evidence)
+  insertPhoto("img/04-three-sarahs.png", "2310-A accumulation, 2013-08-20, Site 115", "r");
+  await wait(2500);
+
+  await writeP("你看见她们了。", "prose");
+  await writeP("三个女人。", "prose");
+  await writeP("同一张脸。", "prose blood");
+  await writeP("都穿着红色睡袍。", "prose blood");
+  await wait(800);
+
+  await writeP("其中一个转过头来看你。", "prose");
+  await writeP("她笑了一下。", "prose");
+  await writeP("\"又一个。\"她说。", "prose blood");
+  await writeP("\"又一个新来的 Sarah。\"", "prose blood");
+  await wait(800);
+
+  await writeP("另一个哭了。", "prose");
+  await writeP("\"别害怕，\"她说。", "prose whisper");
+  await writeP("\"会过去的。\"", "prose whisper");
+  await writeP("\"会过去的。\"", "prose whisper");
+  await writeP("\"会过去的。\"", "prose whisper");
+  await wait(800);
+
+  // TIMED CHOICE
+  await writeP("她们在等你。", "prose");
+  await writeP("你必须做一个决定。", "prose blood");
+
+  // create choice container with countdown
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `
+    <div class="countdown"><div class="fill" id="cdfill"></div></div>
+    <div class="countdown-text" id="cdtxt">你有 10 秒。</div>
+    <div class="choices">
+      <button class="choice" data-k="A"><span class="key">[A]</span> 跑出去。现在。</button>
+      <button class="choice" data-k="B"><span class="key">[B]</span> 解释自己——我认识你们，我不是 Sarah。</button>
+      <button class="choice" data-k="C"><span class="key">[C]</span> 走过去。抱住其中一个。</button>
+    </div>
+  `;
+  stage.querySelector(".scene").appendChild(wrap);
+
+  const fill = document.getElementById("cdfill");
+  const txt = document.getElementById("cdtxt");
+  fill.style.transform = "scaleX(1)";
+  fill.style.transition = "transform 10s linear";
+  // kick the transition
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    fill.style.transform = "scaleX(0)";
+  }));
+
+  let remaining = 10;
+  const tick = setInterval(() => {
+    remaining--;
+    txt.textContent = `你有 ${remaining} 秒。`;
+    if (remaining <= 3) {
+      txt.style.color = "var(--blood-bright)";
+      Audio.heartbeat();
+    }
+  }, 1000);
+
+  const resolve = (k) => {
+    clearInterval(tick);
+    story.state.path.push("ch4:" + k);
+    wait(500).then(() => chapter5(k));
+  };
+
+  // no default by timeout — we still resolve with "TIMEOUT" to push to chapter5
+  setTimeout(() => {
+    if (document.querySelectorAll(".choice:not(:disabled)").length > 0) {
+      // not yet chosen
+      // give it one more breath, then force
+      // but if user already chose, the click handler would have disabled them
+      const enabledBtns = Array.from(document.querySelectorAll(".choice"))
+        .filter(b => !b.disabled);
+      if (enabledBtns.length > 0) {
+        enabledBtns.forEach(b => b.disabled = true);
+        resolve("TIMEOUT");
+      }
+    }
+  }, 10500);
+
+  wrap.querySelectorAll(".choice").forEach(btn => {
+    btn.onclick = () => {
+      Audio.click(0.08);
+      btn.parentElement.querySelectorAll(".choice").forEach(b => b.disabled = true);
+      resolve(btn.dataset.k);
+    };
+  });
+}
+
+/* ============ CH5: REVELATION ============ */
+async function chapter5(ch4) {
+  setProgress(5);
+  setHUD("Chapter V · 真相");
+  setRedBorder("");
+  setChapterClass(5);
+
+  render(`<div class="chapter-no">CHAPTER V</div><h1>真 相</h1>`);
+
+  Audio.drone(48, 6);
+
+  // ============================================
+  // 四条独立路径，根据 Ch4 选择进入
+  // ============================================
+  if (ch4 === "A") {
+    // ----- 路径 A：跑 -----
+    await writeP("你跑了。", "prose");
+    await writeP("冲过客厅。冲过厨房。", "prose");
+    await writeP("前门——", "prose");
+    await writeP("前门打不开。", "prose blood");
+    await writeP("你推。你踢。", "prose");
+    await writeP("门不动。", "prose blood");
+    await writeP("你冲向窗户。", "prose");
+    await writeP("窗户打不开。", "prose blood");
+    await writeP("——窗户甚至没有锁。", "prose whisper");
+    await writeP("——但它就是不开。", "prose whisper");
+    await writeP("——像被吸住了。", "prose whisper");
+    await wait(800);
+
+    await writeP("你听到她们在你身后。", "prose");
+    await writeP("脚步声。笑声。", "prose blood");
+    await writeP("一个声音：", "prose");
+    await writeP("\"别跑。\"", "prose blood");
+    await writeP("\"你刚来。\"", "prose blood");
+    await writeP("\"我们第一次也都想跑。\"", "prose blood");
+    await writeP("\"后来都不跑了。\"", "prose blood");
+    await writeP("\"不是跑不动。\"", "prose whisper");
+    await writeP("\"是不想跑了。\"", "prose whisper");
+    await writeP("\"家在这里。\"", "prose whisper");
+    await wait(1200);
+
+  } else if (ch4 === "B") {
+    // ----- 路径 B：解释 -----
+    await writeP("\"我不认识你们。\"你说。", "prose");
+    await writeP("\"我不是 Sarah。\"", "prose blood");
+    await writeP("\"我叫——\"", "prose");
+    await wait(800);
+    await writeP("……", "prose soft");
+    await writeP("你停住了。", "prose soft");
+    await writeP("你刚才准备说出来的那个名字，", "prose");
+    await writeP("不在你嘴上了。", "prose blood");
+    await wait(800);
+
+    await writeP("她们看着你。", "prose");
+    await writeP("很安静。", "prose whisper");
+    await writeP("然后她们一起笑了。", "prose");
+    await writeP("\"我们也都这么说过。\"那个笑的最久的 Sarah 说。", "prose blood");
+    await writeP("\"那是你进门前的事。\"", "prose blood");
+    await writeP("另一个 Sarah 补了一句：", "prose");
+    await writeP("\"我叫 Janet。\"她说。\"至少我以前是。\"", "prose whisper");
+    await writeP("\"我是医生。\"", "prose whisper");
+    await writeP("\"我是接 Sarah 太太电话的那个人。\"", "prose whisper");
+    await writeP("\"——信是她写的。\"", "prose whisper");
+    await writeP("\"——但她没想到会有第二封。\"", "prose whisper");
+    await writeP("\"——她自己都没想到。\"", "prose whisper");
+    await wait(1500);
+
+  } else if (ch4 === "C") {
+    // ----- 路径 C：拥抱 -----
+    await writeP("你走过去。", "prose");
+    await writeP("你抱住了那个哭得最久的。", "prose");
+    await writeP("她僵住。", "prose");
+    await wait(500);
+    await writeP("然后她的手慢慢放在你背上。", "prose");
+    await writeP("很轻。", "prose whisper");
+    await writeP("像怕把你弄碎。", "prose whisper");
+    await writeP("\"欢迎。\"她说。", "prose whisper");
+    await writeP("\"欢迎回家。\"", "prose whisper");
+    await wait(1000);
+
+    await writeP("她带你认了其他人。", "prose");
+    await writeP("\"这是 Lily。她是 2003 年来的。\"", "prose whisper");
+    await writeP("\"这是 Margot。她是 2009 年。\"", "prose whisper");
+    await writeP("\"——我是 Helen。\"", "prose whisper");
+    await writeP("\"——我是最近的一个。\"", "prose whisper");
+    await writeP("\"——你比我更近。\"", "prose whisper");
+    await writeP("她笑了。", "prose whisper");
+    await writeP("——笑得像是哭。", "prose whisper");
+    await writeP("\"坐吧。\"", "prose whisper");
+    await writeP("\"我给你冲咖啡。\"", "prose whisper");
+    await wait(1200);
+
+  } else {
+    // ----- 路径 TIMEOUT：什么都不做 -----
+    await writeP("你动不了。", "prose");
+    await writeP("不是她们不让你动。", "prose whisper");
+    await writeP("是你自己动不了。", "prose whisper");
+    await writeP("——你的脚像是钉在地板上。", "prose whisper");
+    await writeP("——你的嘴像是被缝住。", "prose whisper");
+    await writeP("——你想起你刚才在车里。", "prose whisper");
+    await writeP("——你想起你准备说\u201CSarah Palmer\u201D。", "prose whisper");
+    await writeP("——但你没说。", "prose whisper");
+    await writeP("——你只是站着。", "prose whisper");
+    await wait(1000);
+
+    await writeP("她们等着你。", "prose");
+    await writeP("一分钟。", "prose soft");
+    await writeP("五分钟。", "prose soft");
+    await writeP("——你不记得过了多久。", "prose soft");
+    await writeP("你什么都没做。", "prose");
+    await writeP("——和所有 Sarah 一样。", "prose blood");
+    await wait(1200);
+  }
+
+  await writeP("你想起一切。", "prose");
+  await writeP("你从外面来。", "prose");
+  await writeP("你想帮忙。", "prose");
+  await writeP("你是一个好心人。", "prose whisper");
+  await writeP("——那是你犯的唯一错。", "prose blood");
+  await wait(1000);
+
+  await writeP("Sarah Palmer 在 2007 年离开了这栋房子。", "prose");
+  await writeP("她不知道房子在她走之后会做什么。", "prose");
+  await writeP("她也不知道为什么。", "prose soft");
+  await writeP("2013 年。基金会找到了她。", "prose soft");
+  await writeP("那时房子里已经住了二十多个 Sarah。", "prose blood");
+  await writeP("她们打、抢、囤。", "prose blood");
+  await writeP("——因为她们都曾是外面某个想帮忙的好人。", "prose blood");
+  await wait(1200);
+
+  await writeP("你低头看你的手。", "prose");
+  await writeP("你想起你曾经的名字。", "prose whisper");
+  await writeP("它还在那里。", "prose whisper");
+  await writeP("——但你叫不出口。", "prose whisper");
+  await wait(1000);
+
+  await writeP("你接下来的选择，决定你是哪一种 Sarah。", "prose blood");
+
+  const choices = document.createElement("div");
+  choices.className = "choices";
+  choices.innerHTML = `
+    <button class="choice" data-k="A"><span class="key">[A]</span> 留下来。成为这个家的 Sarah。</button>
+    <button class="choice" data-k="B"><span class="key">[B]</span> 出门。我要去找 Site 115。</button>
+    <button class="choice" data-k="C"><span class="key">[C]</span> 关上地下室的门。我一个人走。</button>
+  `;
+  stage.querySelector(".scene").appendChild(choices);
+
+  choices.querySelectorAll(".choice").forEach(btn => {
+    btn.onclick = () => {
+      Audio.click(0.08);
+      choices.querySelectorAll(".choice").forEach(b => b.disabled = true);
+      story.state.path.push("ch5:" + btn.dataset.k);
+      wait(500).then(() => chapter6_dawn(btn.dataset.k));
+    };
+  });
+}
+
+/* ============ CH6: DAWN ============ */
+async function chapter6_dawn(ch5) {
+  setProgress(5);
+  setHUD("Chapter VI · 黎明");
+  setRedBorder("");
+  setChapterClass(6);
+  setTV(false);
+  showDawn();
+
+  render(`
+    <div class="chapter-no">CHAPTER VI</div>
+    <h1>黎 明</h1>
+  `);
+
+  Audio.drone(60, 4);
+  Audio.wind(4);
+
+  // ============================================
+  // 醒来 · 三种 Ch5 路径下的不同早晨
+  // ============================================
+  await writeP("你醒了。", "prose");
+  await writeP("你不知道你睡了多久。", "prose");
+  await writeP("窗帘缝里漏进来一线光。", "prose");
+
+  // photo of dawn light on bed
+  insertPhoto("img/05-bed-dawn.png", "2310 House, master bedroom, undated", "l");
+  await wait(2500);
+
+  await writeP("——你不记得昨天是几号。", "prose whisper");
+  await writeP("——你不记得你有没有睡过。", "prose whisper");
+  await writeP("——但你睡袍还是昨晚那件。", "prose whisper");
+  await writeP("——或者今天。", "prose whisper");
+  await wait(800);
+
+  await writeP("你坐起来。", "prose");
+  await writeP("床是软的。枕头是你自己的味道。", "prose soft");
+  await writeP("——你自己的。", "prose blood");
+  await writeP("——Sarah Palmer 的。", "prose blood");
+  await writeP("——你分不清这两个是同一个人还是两个人。", "prose whisper");
+  await wait(800);
+
+  if (ch5 === "A") {
+    // ----- Ch5 A: 留下 -----
+    await writeP("你下楼。", "prose");
+    await writeP("Helen 已经在厨房。", "prose");
+    await writeP("她在煮咖啡。", "prose");
+    await writeP("——但她停了一下。", "prose whisper");
+    await writeP("——她在听电视。", "prose whisper");
+    await writeP("\"早，Sarah。\"她没回头。", "prose blood");
+    await writeP("\"早。\"你说。", "prose blood");
+    await writeP("——你不知道这个“早”是几点的早。", "prose whisper");
+    await writeP("——你也不知道你为什么这样自然地回答。", "prose whisper");
+    await wait(800);
+
+    await writeP("茶几上有一杯热咖啡。", "prose");
+    await writeP("——是她给你准备的。", "prose");
+    await writeP("——或者是你给自己准备的。", "prose whisper");
+    await writeP("——你分不清。", "prose whisper");
+    await wait(600);
+
+    await writeP("Lily 下楼了。", "prose");
+    await writeP("她穿着另一件旧睡袍，袖口磨得跟你的一样。", "prose");
+    await writeP("\"咖啡太淡。\"她说。", "prose");
+    await writeP("Helen 没理她。", "prose soft");
+    await writeP("Margot 在看电视。", "prose");
+    await writeP("——9/11 还在循环。", "prose whisper");
+    await wait(800);
+
+  } else if (ch5 === "B") {
+    // ----- Ch5 B: 出门 -----
+    await writeP("你下楼。", "prose");
+    await writeP("——但你昨晚没睡。", "prose whisper");
+    await writeP("——你一直在打电话。", "prose whisper");
+    await writeP("电话机在茶几上。", "prose");
+    await writeP("——上面有你的指纹。", "prose whisper");
+    await writeP("——还有你的泪。", "prose whisper");
+    await writeP("——你不记得你哭过。", "prose whisper");
+    await writeP("——但茶几上有水印。", "prose whisper");
+    await wait(800);
+
+    await writeP("Helen 在沙发上。", "prose");
+    await writeP("她在看你。", "prose");
+    await writeP("\"打通了？\"她问。", "prose soft");
+    await writeP("你说：\"打通了。\"", "prose");
+    await writeP("\"他们怎么说？\"", "prose soft");
+    await writeP("你说：\"他们会派人来。\"", "prose");
+    await writeP("\"嗯。\"", "prose soft");
+    await writeP("\"他们上一次也这么说的。\"", "prose blood");
+    await writeP("——你沉默。", "prose whisper");
+    await wait(1000);
+
+  } else {
+    // ----- Ch5 C: 关门 -----
+    await writeP("你下楼。", "prose");
+    await writeP("家里很安静。", "prose");
+    await writeP("——太安静。", "prose whisper");
+    await writeP("客厅的灯不亮。", "prose");
+    await writeP("茶几上没有咖啡。", "prose");
+    await writeP("电视在播 9/11。", "prose");
+    await writeP("——没人看。", "prose whisper");
+    await writeP("你坐下。", "prose");
+    await writeP("你一个人坐下。", "prose whisper");
+    await writeP("——地下室的门，你昨晚从外面锁的。", "prose whisper");
+    await writeP("——你不知道里面还有人吗。", "prose whisper");
+    await writeP("——你不知道你想知道。", "prose whisper");
+    await wait(1000);
+  }
+
+  // ============================================
+  // 共同段：日历 / 时间循环的发现
+  // ============================================
+  await writeP("你看着窗外。", "prose");
+  await writeP("——你以为会是新的一天。", "prose whisper");
+  await writeP("你转头看日历。", "prose");
+  await writeP("——钉在厨房墙上的老日历。", "prose soft");
+  await writeP("日期是 1 月 20 日。", "prose blood");
+  await wait(800);
+
+  await writeP("\"今天几号？\"你问 Helen。", "prose");
+  await writeP("\"一月 20。\"Helen 说。", "prose soft");
+  await writeP("\"一直都是。\"", "prose whisper");
+  await writeP("\"一直是 20 号？\"你说。", "prose");
+  await writeP("Helen 想了想：\"至少……我醒来都是 20 号。\"", "prose whisper");
+  await writeP("\"——你从哪天来的？\"", "prose soft");
+  await wait(800);
+
+  await writeP("你张嘴想回答。", "prose");
+  await writeP("……", "prose soft");
+  await writeP("你不知道。", "prose blood");
+  await writeP("你真的不知道。", "prose blood");
+  await writeP("——是 2024？2025？2026？", "prose whisper");
+  await writeP("——你不记得你离开过这里。", "prose whisper");
+  await writeP("——但你记得你“以前”是别的什么人。", "prose blood");
+  await writeP("——你记得你“前一世”的名字。", "prose blood");
+  await writeP("——但你说不出来。", "prose blood");
+  await wait(1500);
+
+  await writeP("Lily 突然抬头看你。", "prose");
+  await writeP("\"你问这个干嘛？\"", "prose");
+  await writeP("你说：\"没什么。\"", "prose soft");
+  await writeP("Lily 又低头看电视。", "prose soft");
+  await writeP("——但你看到她的肩膀抖了一下。", "prose whisper");
+  await writeP("——她也想知道。", "prose whisper");
+  await writeP("——但她已经学会不问了。", "prose whisper");
+  await wait(1500);
+
+  await writeP("你想起 Site 115 的报告。", "prose soft");
+  await writeP("你想起\u201C所有 2310-A 的意识都被重置到 2002 年 1 月 20 日清晨\u201D。", "prose soft");
+  await writeP("——那就是那天。", "prose blood");
+  await writeP("——一直都是那天。", "prose blood");
+  await writeP("——你从来没离开过 2002 年 1 月 20 日。", "prose blood");
+  await writeP("——你醒来是 2002 年 1 月 20 日。", "prose blood");
+  await writeP("——你看电视是 2002 年 1 月 20 日。", "prose blood");
+  await writeP("——你看窗外以为过了 24 年。", "prose blood");
+  await writeP("——其实你只过了一天。", "prose blood");
+  await writeP("——永远的一天。", "prose blood");
+  await wait(2000);
+
+  // photo of coffee + calendar (the "January 20" loop evidence)
+  insertPhoto("img/07-coffee-calendar.png", "Calendar pin-up. Date does not change. — 115-CCTV", "r");
+  await wait(2500);
+
+  await writeP("你听到门外有声音。", "prose");
+  await writeP("——是车轮。", "prose");
+  await writeP("——有人在停车。", "prose");
+  await writeP("你走到窗口。", "prose");
+  await writeP("一个你不认识的人从车里下来。", "prose");
+  await writeP("——是女的。三十多岁。", "prose");
+  await writeP("——她看着这栋房子。", "prose");
+  await writeP("——她脸上是“担心”的表情。", "prose blood");
+  await writeP("——你认得这个表情。", "prose blood");
+  await writeP("——你昨天有过。", "prose blood");
+  await wait(1500);
+
+  await writeP("她走向后门。", "prose");
+  await writeP("你看着她的背影。", "prose");
+  await writeP("——你的手，抬起来了。", "prose whisper");
+  await writeP("——要开灯。要让她看到家里有人。", "prose whisper");
+  await writeP("——你的手想这么做。", "prose whisper");
+  await writeP("——你不知道这是你的意思，还是房子的意思。", "prose blood");
+  await writeP("Helen 在你身后。", "prose");
+  await writeP("\"怎么办？\"Helen 问。", "prose soft");
+  await writeP("\"她看起来是个好心人。\"", "prose whisper");
+  await writeP("\"——我们这里好心人太多了。\"", "prose whisper");
+  await wait(1500);
+
+  // Ch6 末尾给选择：进入 Ch7
+  await writeP("你需要做一个决定。", "prose blood");
+  await writeP("你手上有房子的钥匙。", "prose blood");
+  await writeP("——你想用它们做什么？", "prose blood");
+
+  const choices = document.createElement("div");
+  choices.className = "choices";
+  choices.innerHTML = `
+    <button class="choice" data-k="A"><span class="key">[A]</span> 开门。让她进来。给她一杯热咖啡。</button>
+    <button class="choice" data-k="B"><span class="key">[B]</span> 关灯。假装没人。她走她的。</button>
+    <button class="choice" data-k="C"><span class="key">[C]</span> 拿起电话。报警。告诉警察这栋房子会吃人。</button>
+  `;
+  stage.querySelector(".scene").appendChild(choices);
+
+  choices.querySelectorAll(".choice").forEach(btn => {
+    btn.onclick = () => {
+      Audio.click(0.08);
+      choices.querySelectorAll(".choice").forEach(b => b.disabled = true);
+      story.state.path.push("ch6:" + btn.dataset.k);
+      wait(500).then(() => chapter7_next(btn.dataset.k, ch5));
+    };
+  });
+}
+
+/* ============ CH7: NEXT ============ */
+async function chapter7_next(ch6, ch5) {
+  setProgress(5);
+  setHUD("Chapter VII · 下一位");
+  setRedBorder("warn");
+  setChapterClass(7);
+  hideDawn();
+
+  render(`
+    <div class="chapter-no">CHAPTER VII</div>
+    <h1>下 一 位</h1>
+  `);
+
+  Audio.drone(55, 5);
+  // car approaching sequence
+  Audio.carEngine(4);
+  setTimeout(() => Audio.carDoor(), 3500);
+  setTimeout(() => carApproach("left"), 1000);
+  setTimeout(() => Audio.footsteps(4), 4200);
+  setTimeout(() => Audio.knock(3), 6500);
+
+  // photo of the figure at the back door
+  await wait(800);
+  insertPhoto("img/06-figure-door.png", "2310-A recruitment event, anonymous", "l");
+  await wait(2500);
+
+  await writeP("她在后门站了一会儿。", "prose");
+  await writeP("——你从窗帘缝里看她。", "prose whisper");
+  await writeP("——她抬头看了一眼窗。", "prose whisper");
+  await writeP("——她看见你了吗？", "prose whisper");
+  await writeP("——你退后一步。", "prose whisper");
+  await wait(800);
+
+  if (ch6 === "A") {
+    // ----- Ch6 A: 开门 -----
+    await writeP("你走到后门。", "prose");
+    await writeP("你开了。", "prose blood");
+    await writeP("她站在门口。", "prose");
+    await writeP("——她吓了一下。", "prose soft");
+    await writeP("\"啊——你好，\"她说。", "prose soft");
+    await writeP("\"我……我看到这栋房子……我有点担心……\"", "prose soft");
+    await writeP("你说：\"我以前也这样。\"", "prose blood");
+    await writeP("她说：\"什么？\"", "prose soft");
+    await writeP("你说：\"担心。\"", "prose blood");
+    await writeP("你说：\"——进来吧。\"", "prose blood");
+    await writeP("你说：\"从后门。\"", "prose whisper");
+    await wait(1500);
+
+    await writeP("她犹豫了一下。", "prose");
+    await writeP("她进来了。", "prose");
+    await writeP("你带她到客厅。", "prose");
+    await writeP("——你给她倒了一杯热咖啡。", "prose soft");
+    await writeP("她坐下。", "prose");
+    await writeP("她看着客厅。", "prose");
+    await writeP("——9/11 在循环。", "prose whisper");
+    await writeP("——墙上有照片。", "prose whisper");
+    await writeP("——她看了一眼照片。", "prose whisper");
+    await writeP("她说：\"我认识她。\"", "prose soft");
+    await writeP("你说：\"所有人都会这样。\"", "prose blood");
+    await wait(1500);
+
+    await writeP("楼上有脚步声。", "prose");
+    await writeP("Helen 下楼了。", "prose");
+    await writeP("Lily 下楼了。", "prose");
+    await writeP("Margot 下楼了。", "prose");
+    await writeP("——三个 Sarah 围着她。", "prose blood");
+    await writeP("——她们都穿着红色睡袍。", "prose blood");
+    await writeP("——她们都看着她笑。", "prose blood");
+    await writeP("她也开始笑。", "prose blood");
+    await writeP("——你看着她笑。", "prose blood");
+    await writeP("——你想起你刚进来的时候。", "prose blood");
+    await writeP("——你那时候也笑。", "prose blood");
+    await writeP("——和所有 Sarah 一样。", "prose blood");
+    await wait(2500);
+
+  } else if (ch6 === "B") {
+    // ----- Ch6 B: 关灯 -----
+    await writeP("你把客厅的灯关了。", "prose");
+    await writeP("你躲进厨房。", "prose");
+    await writeP("Helen 看了你一眼。", "prose soft");
+    await writeP("Helen 把灯也关了。", "prose soft");
+    await writeP("——你锁上后门。", "prose");
+    await writeP("你在厨房里听着。", "prose");
+    await writeP("——她敲门。", "prose");
+    await writeP("——三下。", "prose whisper");
+    await writeP("——四下。", "prose whisper");
+    await writeP("——五下。", "prose whisper");
+    await writeP("——没人应。", "prose whisper");
+    await wait(1500);
+
+    await writeP("她在门口站了一会儿。", "prose");
+    await writeP("她说：\"打扰了。\"", "prose soft");
+    await writeP("——她的声音有点失望。", "prose whisper");
+    await writeP("——你松了一口气。", "prose whisper");
+    await writeP("你听到她走回车。", "prose");
+    await writeP("车门关。引擎启动。", "prose");
+    await writeP("车开走了。", "prose soft");
+    await wait(1000);
+
+    await writeP("你开灯。", "prose");
+    await writeP("Helen 在你身后。", "prose soft");
+    await writeP("\"你不让她进来？\"她问。", "prose soft");
+    await writeP("你说：\"她会变成 Sarah 的。\"", "prose");
+    await writeP("Helen 说：\"我们都变了。\"", "prose soft");
+    await writeP("Helen 说：\"也没怎么样。\"", "prose soft");
+    await writeP("你说：\"我不想再要一个了。\"", "prose whisper");
+    await writeP("——Helen 沉默。", "prose whisper");
+    await wait(1500);
+
+    await writeP("你一个人在客厅。", "prose");
+    await writeP("电视在播 9/11。", "prose whisper");
+    await writeP("——你想：如果当时你不让她进，她会怎么样？", "prose whisper");
+    await writeP("——你不知道。", "prose whisper");
+    await writeP("——但你希望她没事。", "prose whisper");
+    await writeP("你关掉电视。", "prose soft");
+    await writeP("——窗外的车开走了。", "prose soft");
+    await writeP("——但你隐约看到 Helen 在窗边站着。", "prose whisper");
+    await writeP("——她在看远方。", "prose whisper");
+    await wait(2000);
+
+  } else {
+    // ----- Ch6 C: 报警 -----
+    await writeP("你拿起电话。", "prose");
+    await writeP("你拨了 110。", "prose blood");
+    await writeP("电话那头：\"您好，紧急情况请讲。\"", "prose soft");
+    await writeP("你说：\"我要报警。\"", "prose blood");
+    await writeP("\"什么事？\"", "prose soft");
+    await writeP("你说：\"有人在帮一个老太太。\"", "prose");
+    await writeP("电话那头：\"……所以？\"", "prose soft");
+    await writeP("你说：\"她会变成那个老太太。\"", "prose blood");
+    await writeP("电话那头沉默。", "prose soft");
+    await writeP("你说：\"我以前也这样。\"", "prose blood");
+    await writeP("电话那头：\"女士，您需要帮助吗？\"", "prose soft");
+    await writeP("你说：\"……不。\"", "prose blood");
+    await writeP("你挂了。", "prose");
+    await wait(1500);
+
+    await writeP("你把电话放下。", "prose");
+    await writeP("你走到门口。", "prose");
+    await writeP("——她还在。", "prose blood");
+    await writeP("——她已经站在门口了。", "prose blood");
+    await writeP("——她看着你。", "prose blood");
+    await writeP("你看着门。", "prose");
+    await writeP("你可以开。", "prose whisper");
+    await writeP("你可以不开。", "prose whisper");
+    await writeP("你伸手。", "prose");
+    await writeP("——门是热的。", "prose blood");
+    await wait(1500);
+
+    await writeP("你想起 Site 115。", "prose soft");
+    await writeP("你想起“雪球行动”。", "prose soft");
+    await writeP("你想起“让它起效的只有那些热心助人的人”。", "prose soft");
+    await writeP("——你不是“想帮忙”的那个人。", "prose blood");
+    await writeP("——你只是在重复。", "prose blood");
+    await writeP("——循环不只是房子。", "prose blood");
+    await writeP("——循环包括你。", "prose blood");
+    await writeP("你放手。", "prose");
+    await writeP("门又凉了。", "prose whisper");
+    await writeP("——她走了。", "prose soft");
+    await wait(2000);
+  }
+
+  // ============================================
+  // 共同段：过渡到结局
+  // ============================================
+  await writeP("电视又开了。", "prose");
+  await writeP("——是 Helen。", "prose whisper");
+  await writeP("——她没说。", "prose whisper");
+  await writeP("——她就开了。", "prose whisper");
+  await writeP("9/11 还在循环。", "prose");
+  await writeP("你看着屏幕。", "prose");
+  await writeP("——你以前觉得这是恐怖。", "prose whisper");
+  await writeP("——你以前觉得这是囚禁。", "prose whisper");
+  await writeP("——你以前觉得这是循环。", "prose whisper");
+  await writeP("——你以前觉得这是陷阱。", "prose whisper");
+  await writeP("——你以前觉得这是很多。", "prose whisper");
+  await writeP("——现在你只是看着。", "prose");
+  await writeP("——你不评价了。", "prose");
+  await writeP("——你不反抗了。", "prose");
+  await writeP("——你不接受。", "prose");
+  await writeP("——你只是在这里。", "prose blood");
+  await wait(2500);
+
+  await writeP("你想起你“前一世”的名字。", "prose whisper");
+  await writeP("——它还在那里。", "prose whisper");
+  await writeP("——但你不会说了。", "prose whisper");
+  await writeP("——你给了它一杯热咖啡。", "prose whisper");
+  await writeP("——你把它锁在了门外。", "prose whisper");
+  await writeP("——你把它交给了电话。", "prose whisper");
+  await writeP("——你做了什么取决于你。", "prose whisper");
+  await writeP("——但你做了什么。", "prose whisper");
+  await writeP("——和所有 Sarah 一样。", "prose blood");
+  await wait(2000);
+
+  // 进入结局选择
+  await writeP("茶几上的咖啡凉了一半。", "prose soft");
+  await writeP("你看着它。", "prose");
+  await writeP("——你想做什么？", "prose blood");
+
+  const choices = document.createElement("div");
+  choices.className = "choices";
+  choices.innerHTML = `
+    <button class="choice" data-k="A"><span class="key">[A]</span> 续杯。站起来。去做你接下来该做的事。</button>
+    <button class="choice" data-k="B"><span class="key">[B]</span> 倒掉。把茶几上所有东西都收走。我要走了。</button>
+    <button class="choice" data-k="C"><span class="key">[C]</span> 不动。坐着。看 9/11。</button>
+  `;
+  stage.querySelector(".scene").appendChild(choices);
+
+  choices.querySelectorAll(".choice").forEach(btn => {
+    btn.onclick = () => {
+      Audio.click(0.08);
+      choices.querySelectorAll(".choice").forEach(b => b.disabled = true);
+      story.state.path.push("ch7:" + btn.dataset.k);
+      wait(500).then(() => chapter8_long_day(btn.dataset.k, ch6, ch5));
+    };
+  });
+}
+
+/* ============ CH8: LONG DAY ============ */
+async function chapter8_long_day(ch7, ch6, ch5) {
+  setProgress(5);
+  setHUD("Chapter VIII · 这一天的结束");
+  setRedBorder("");
+  setChapterClass(8);
+  setTV(true);
+
+  render(`
+    <div class="chapter-no">CHAPTER VIII</div>
+    <h1>这 一 天 的 结 束</h1>
+  `);
+
+  Audio.drone(58, 5);
+  Audio.tvAlert(8);
+
+  await writeP("你坐在窗边。", "prose");
+  await writeP("天黑了。", "prose soft");
+  await writeP("——或者亮了。", "prose whisper");
+  await writeP("——窗外的光一直是那个色。", "prose whisper");
+  await writeP("——你不确定是早是晚。", "prose whisper");
+  await writeP("——日历是 1 月 20 日。", "prose whisper");
+  await writeP("——一直是 1 月 20 日。", "prose whisper");
+  await wait(1000);
+
+  await writeP("Helen 走过来。", "prose");
+  await writeP("她手里两杯咖啡。", "prose");
+  await writeP("她把一杯递给你。", "prose soft");
+  await writeP("\"喝吧。\"她说。", "prose soft");
+  await writeP("你说：\"谢谢。\"", "prose soft");
+  await writeP("——你不知道你为什么说谢谢。", "prose whisper");
+  await writeP("——Helen 也是 Sarah。", "prose whisper");
+  await writeP("——你们是同一栋房子里两个陌生人。", "prose whisper");
+  await writeP("——但她给你冲了咖啡。", "prose whisper");
+  await wait(1500);
+
+  await writeP("她坐下。", "prose");
+  await writeP("你们一起看窗外。", "prose soft");
+  await writeP("她说：\"我以前是老师。\"", "prose whisper");
+  await writeP("你说：\"嗯。\"", "prose soft");
+  await writeP("\"小学。三年级。\"", "prose whisper");
+  await writeP("\"——教语文。\"", "prose whisper");
+  await writeP("\"我给学生讲《卖火柴的小女孩》。\"", "prose whisper");
+  await writeP("\"——每年圣诞节都讲。\"", "prose whisper");
+  await writeP("\"——我那时候不知道那是什么。\"", "prose whisper");
+  await writeP("\"——我现在也不知道。\"", "prose whisper");
+  await writeP("\"——只是现在感觉是了。\"", "prose blood");
+  await wait(2000);
+
+  await writeP("你说：\"我以前……\"", "prose");
+  await writeP("你停。", "prose soft");
+  await writeP("你想不起来。", "prose soft");
+  await writeP("——不是想不起来。", "prose whisper");
+  await writeP("——是你不想说。", "prose whisper");
+  await writeP("——说出来就会变。", "prose whisper");
+  await writeP("——你一想起那个名字，那个名字就不是你的了。", "prose blood");
+  await writeP("——就像你一说出你前一世是医生，Helen 就笑了。", "prose blood");
+  await writeP("——就像你一看出租车司机的车牌，车牌就不是他的了。", "prose blood");
+  await writeP("——名字也是这样。", "prose blood");
+  await wait(2000);
+
+  // ===== 根据 ch6 + ch7 路径产生差异 =====
+  if (ch6 === "A" && ch7 === "A") {
+    // ----- 新来的 Sarah 在客厅 -----
+    await writeP("客厅里有声音。", "prose");
+    await writeP("——是新来的 Sarah。", "prose soft");
+    await writeP("她睡在沙发上。", "prose");
+    await writeP("——她穿的是她的衣服。", "prose soft");
+    await writeP("——明天她可能就要穿红色睡袍了。", "prose whisper");
+    await writeP("——但今晚还是她的衣服。", "prose whisper");
+    await writeP("——今晚她还是她。", "prose whisper");
+    await writeP("你从卧室拿了一条毯子。", "prose");
+    await writeP("你给她盖上。", "prose soft");
+    await writeP("——Helen 看着你。", "prose whisper");
+    await writeP("——她没说话。", "prose whisper");
+    await writeP("——但她笑了。", "prose whisper");
+    await writeP("——是那种很小的笑。", "prose whisper");
+    await writeP("——\"我以前也给她盖过。\"她说。", "prose whisper");
+    await writeP("——\"给上一个。\"", "prose whisper");
+    await writeP("——\"她叫 Lily。\"", "prose whisper");
+    await writeP("——\"——现在也还叫。\"", "prose blood");
+    await writeP("——\"她已经忘了。\"", "prose whisper");
+    await writeP("——\"——或者她不想记得。\"", "prose whisper");
+    await wait(2500);
+
+  } else if (ch6 === "B") {
+    // ----- 关灯的那位 -----
+    await writeP("你看着窗外。", "prose");
+    await writeP("——远方的路。", "prose");
+    await writeP("——没有车。", "prose soft");
+    await writeP("——她走了。", "prose soft");
+    await writeP("你说：\"她不会回来了。\"", "prose whisper");
+    await writeP("Helen 说：\"也许。\"", "prose soft");
+    await writeP("\"也许她会报警。\"", "prose soft");
+    await writeP("\"也许警察会来。\"", "prose soft");
+    await writeP("\"也许警察也会变成 Sarah。\"", "prose blood");
+    await writeP("你说：\"我没让她进来。\"", "prose whisper");
+    await writeP("Helen 说：\"嗯。\"", "prose soft");
+    await writeP("\"你已经不一样了。\"她说。", "prose whisper");
+    await writeP("\"以前 Sarah 都会让她进。\"", "prose whisper");
+    await writeP("\"——但你不让。\"", "prose whisper");
+    await writeP("\"——这是好事还是坏事？\"", "prose blood");
+    await writeP("你没回答。", "prose whisper");
+    await wait(2500);
+
+  } else if (ch6 === "C") {
+    // ----- 报警的那位 -----
+    await writeP("电话响了。", "prose");
+    await writeP("——是回访。", "prose soft");
+    await writeP("\"您之前说有人会变成别人？\"", "prose soft");
+    await writeP("你说：\"是。\"", "prose");
+    await writeP("\"女士，那个电话是恶作剧。\"", "prose soft");
+    await writeP("\"我们查了。\"", "prose soft");
+    await writeP("\"这栋房子登记的住户 Sarah Palmer 女士在 2007 年就搬走了。\"", "prose soft");
+    await writeP("\"现在没有住户。\"", "prose soft");
+    await writeP("\"您是哪位？\"", "prose soft");
+    await writeP("你说：\"……我也是 Sarah Palmer。\"", "prose blood");
+    await writeP("电话那头沉默。", "prose soft");
+    await writeP("\"女士，您需要帮助吗？\"", "prose soft");
+    await writeP("你说：\"不需要。\"", "prose soft");
+    await writeP("你挂了。", "prose");
+    await writeP("——你看着电话。", "prose whisper");
+    await writeP("——你想起 2007 年 Sarah 太太离开这栋房子。", "prose whisper");
+    await writeP("——她离开了。", "prose whisper");
+    await writeP("——但房子没离开她。", "prose blood");
+    await writeP("——或者说，房子没离开这栋房子。", "prose blood");
+    await writeP("——Sarah 太太走了。", "prose blood");
+    await writeP("——房子留下了。", "prose blood");
+    await writeP("——下一个 Sarah 来了。", "prose blood");
+    await writeP("——再下一个。", "prose blood");
+    await writeP("——再下一个。", "prose blood");
+    await writeP("——再下一个。", "prose blood");
+    await wait(3000);
+
+  } else {
+    // default
+    await writeP("电视还在播。", "prose");
+    await writeP("——Helen 没说话。", "prose soft");
+    await writeP("——你也没说话。", "prose soft");
+    await writeP("——你们只是坐着。", "prose soft");
+    await writeP("——这就是 Sarah 的样子。", "prose whisper");
+    await wait(2000);
+  }
+
+  // ============================================
+  // 共同段：夜晚 / 明天
+  // ============================================
+  await writeP("Helen 打了个哈欠。", "prose soft");
+  await writeP("\"我先睡了。\"她说。", "prose soft");
+  await writeP("她说：\"明天见。\"", "prose soft");
+  await writeP("——明天。", "prose whisper");
+  await writeP("——明天是几号？", "prose whisper");
+  await writeP("——日历会换吗？", "prose whisper");
+  await writeP("——电视会换台吗？", "prose whisper");
+  await writeP("——你会换一个 Sarah 吗？", "prose whisper");
+  await writeP("Helen 走了。", "prose soft");
+  await writeP("你一个人在客厅。", "prose");
+  await wait(1500);
+
+  await writeP("你上楼。", "prose");
+  await writeP("你进卧室。", "prose soft");
+  await writeP("你躺下。", "prose soft");
+  await writeP("——你不知道你为什么累。", "prose whisper");
+  await writeP("——你今天没做什么。", "prose whisper");
+  await writeP("——但你累。", "prose whisper");
+  await writeP("——和所有 Sarah 一样。", "prose whisper");
+  await writeP("——Sarah 太太在 2002 年 1 月 20 日的某个时候睡下。", "prose whisper");
+  await writeP("——然后她第二天醒来。", "prose whisper");
+  await writeP("——第二天也是 1 月 20 日。", "prose blood");
+  await writeP("——第三天也是。", "prose blood");
+  await writeP("——一直是。", "prose blood");
+  await writeP("你闭上眼。", "prose soft");
+  await writeP("——你睡了。", "prose soft");
+  await writeP("——或者你以为自己睡了。", "prose whisper");
+  await writeP("——或者你只是闭眼。", "prose whisper");
+  await writeP("——你分不清。", "prose whisper");
+  await wait(2500);
+
+  await writeP("你醒了。", "prose");
+  await writeP("——或者你“醒了”。", "prose whisper");
+  await writeP("——你不知道。", "prose whisper");
+  await writeP("你坐起来。", "prose");
+  await writeP("窗帘缝里漏进来一线光。", "prose soft");
+  await writeP("——和昨天一样。", "prose whisper");
+  await writeP("——和前天一样。", "prose whisper");
+  await writeP("——和每一天一样。", "prose whisper");
+  await writeP("你看床头柜。", "prose");
+  await writeP("——没有日历。", "prose soft");
+  await writeP("你下楼。", "prose");
+  await writeP("你看厨房的日历。", "prose");
+  await writeP("——1 月 20 日。", "prose blood");
+  await writeP("——永远是 1 月 20 日。", "prose blood");
+  await writeP("——你已经习惯了。", "prose whisper");
+  await wait(2000);
+
+  await writeP("Helen 在厨房。", "prose soft");
+  await writeP("她在煮咖啡。", "prose soft");
+  await writeP("——她对你笑。", "prose soft");
+  await writeP("\"早。\"她说。", "prose blood");
+  await writeP("——你不知道这个“早”是今天的早，还是明天的早，还是昨天的早。", "prose whisper");
+  await writeP("——都一样。", "prose whisper");
+  await writeP("\"早。\"你说。", "prose blood");
+  await writeP("——你笑了。", "prose soft");
+  await writeP("——和所有 Sarah 一样。", "prose whisper");
+  await writeP("——你不知道你为什么笑。", "prose whisper");
+  await writeP("——但你笑了。", "prose whisper");
+  await writeP("——Helen 也笑了。", "prose whisper");
+  await writeP("——电视也笑了。", "prose whisper");
+  await writeP("——9/11 也笑了。", "prose blood");
+  await writeP("——你想起你以前不是这样的。", "prose whisper");
+  await writeP("——你以前不笑的。", "prose whisper");
+  await writeP("——你以前是个好心人。", "prose blood");
+  await writeP("——现在你也是。", "prose blood");
+  await wait(3000);
+
+  await writeP("你听到门外有声音。", "prose");
+  await writeP("——又是车。", "prose soft");
+  await writeP("——又是车停。", "prose whisper");
+  await writeP("——又是车熄火。", "prose whisper");
+  await writeP("——又是脚步。", "prose whisper");
+  await writeP("你走到窗口。", "prose");
+  await writeP("你看到了她。", "prose soft");
+  await writeP("——她比昨天的那个年轻。", "prose whisper");
+  await writeP("——或者老。", "prose whisper");
+  await writeP("——你分不清。", "prose whisper");
+  await writeP("——她看着房子。", "prose");
+  await writeP("——她脸上是“担心”。", "prose blood");
+  await writeP("——你认得这个。", "prose blood");
+  await wait(2500);
+
+  // ============================================
+  // 最终选择：结局（保留三个）
+  // ============================================
+  await writeP("你手上有房子的钥匙。", "prose blood");
+  await writeP("——Helen 不看你。", "prose whisper");
+  await writeP("——她知道。", "prose whisper");
+  await writeP("——她也在等。", "prose whisper");
+  await writeP("你需要做一个决定。", "prose blood");
+  await writeP("——不是关于她。", "prose blood");
+  await writeP("——是关于你。", "prose blood");
+  await writeP("——你想成为哪种 Sarah？", "prose blood");
+
+  const choices = document.createElement("div");
+  choices.className = "choices";
+  choices.innerHTML = `
+    <button class="choice" data-k="A"><span class="key">[A]</span> 接受。我现在是 Sarah。但我会记得"想帮忙"的那颗心。</button>
+    <button class="choice" data-k="B"><span class="key">[B]</span> 拒绝。我要给 Site 115 打电话。我要把这栋房子烧了。</button>
+    <button class="choice" data-k="C"><span class="key">[C]</span> 关门。我从外面走。我分不清内外——但我要走。</button>
+  `;
+  stage.querySelector(".scene").appendChild(choices);
+
+  choices.querySelectorAll(".choice").forEach(btn => {
+    btn.onclick = () => {
+      Audio.click(0.08);
+      choices.querySelectorAll(".choice").forEach(b => b.disabled = true);
+      story.state.path.push("ch8:" + btn.dataset.k);
+      wait(500).then(() => {
+        if (btn.dataset.k === "A") ending_heal();
+        else if (btn.dataset.k === "B") ending_harm();
+        else ending_meta();
+      });
+    };
+  });
+}
+
+/* ============ ENDING A: HEAL ============ */
+async function ending_heal() {
+  setProgress(5);
+  setHUD("Ending · 治愈");
+  story.state.ending = "heal";
+  setRedBorder("");
+  setChapterClass(0);
+  setTV(false);
+  hideDawn();
+  clearStains();
+  clear();
+  render(`
+    <div class="ending">
+      <div class="tag good">END I · 治 愈</div>
+      <h1>你成为了那个帮忙的 Sarah</h1>
+      <div class="prose soft" id="ep1"></div>
+    </div>
+  `);
+
+  // gentle piano
+  Audio.chord([261.63, 329.63, 392.00, 523.25], 5);
+
+  insertPhoto("img/08-end-heal.png", "Anomaly shifts from Euclid to ... pending reclassification", "l");
+  await wait(2500);
+
+  await writeP("电视还开着。9/11 在循环。", "prose", 35);
+  await writeP("你起身。把电视关了。", "prose", 35);
+  await writeP("客厅一下子很安静。", "prose soft", 35);
+  await wait(600);
+  await writeP("茶几上那杯咖啡——你又冲了一杯。", "prose", 35);
+  await writeP("这次是热的。", "prose", 35);
+  await wait(800);
+
+  await writeP("窗外有车停下。", "prose", 35);
+  await writeP("有人从车里下来。", "prose", 35);
+  await writeP("你看着那个人站在门口。", "prose", 35);
+  await wait(600);
+  await writeP("你站起来。", "prose", 35);
+  await writeP("去开门。", "prose", 35);
+  await wait(1000);
+
+  await writeP("\"你好，\"你说。", "prose blood", 40);
+  await writeP("\"需要帮忙吗？\"", "prose blood", 40);
+  await writeP("\"进来吧。从后门。\"", "prose whisper", 40);
+  await wait(1500);
+
+  await writeP("——你没能救她们。", "prose soft", 35);
+  await writeP("——但你会给每一个新来的人，", "prose soft", 35);
+  await writeP("——一杯热咖啡。", "prose soft", 35);
+  await writeP("——和一个不吓人的拥抱。", "prose soft", 35);
+  await wait(1200);
+
+  await writeP("这是 2310 房子里，", "prose whisper", 35);
+  await writeP("最温柔的结局。", "prose whisper", 35);
+  await wait(2000);
+
+  // gentle chord close
+  Audio.chord([392, 493.88, 587.33, 783.99], 4);
+
+  setHUD("ENDING · 治愈");
+  showEndingFooter();
+}
+
+/* ============ ENDING B: HARM ============ */
+async function ending_harm() {
+  setProgress(5);
+  setHUD("Ending · 收容");
+  story.state.ending = "harm";
+  setRedBorder("danger");
+  setChapterClass(8);
+  clear();
+  render(`
+    <div class="ending">
+      <div class="tag bad">END II · 收 容</div>
+      <h1>你成为了档案里的一行</h1>
+      <div class="prose soft" id="ep1"></div>
+    </div>
+  `);
+
+  Audio.drone(40, 6);
+  Audio.stab();
+
+  insertPhoto("img/09-end-harm.png", "2310-A-42, intake photo, Site 115", "r");
+  await wait(2500);
+
+  await writeP("你冲上楼。", "prose", 30);
+  await writeP("找到那台老电话。", "prose", 30);
+  await writeP("拨了一个号码。", "prose", 30);
+  await writeP("——你不知道你为什么记得这个号码。", "prose whisper", 30);
+  await wait(800);
+
+  await writeP("\"Site 115。\"你说。", "prose blood", 30);
+  await writeP("\"我要报告 SCP-2310。\"", "prose blood", 30);
+  await writeP("电话那头停了一下。", "prose", 30);
+  await writeP("\"……Sarah 女士？\"", "prose", 30);
+  await writeP("\"我们这就派人。\"", "prose soft", 30);
+  await wait(1200);
+
+  await writeP("你笑了。", "prose", 30);
+  await writeP("\"不用派了。\"", "prose blood", 30);
+  await writeP("\"我自己出来了。\"", "prose blood", 30);
+  await writeP("\"——但你们应该把房子烧了。\"", "prose blood", 30);
+  await wait(1200);
+
+  await writeP("他们不会烧的。", "prose soft", 30);
+  await writeP("你知道的。", "prose soft", 30);
+  await writeP("他们只会再派一队人来。", "prose soft", 30);
+  await writeP("然后那队人也会变成 Sarah。", "prose blood", 30);
+  await writeP("然后他们会写一份报告。", "prose blood", 30);
+  await writeP("然后再派一队。", "prose blood", 30);
+  await wait(1500);
+
+  setRedBorder("danger");
+  Audio.heartbeat();
+  shake();
+  await writeP("你转身看着那栋房子。", "prose", 30);
+  await writeP("它还在那里。", "prose blood", 30);
+  await writeP("永远在那里。", "prose blood", 30);
+  await writeP("等下一个好心人。", "prose blood", 30);
+  await wait(1500);
+
+  // file-no style
+  await writeP("你的名字被编了号。", "prose", 35);
+  await writeP("不是 Sarah-007。不是 Sarah-018。", "prose", 35);
+  await writeP("是 2310-A-42。", "prose blood", 45);
+  await wait(2000);
+
+  setHUD("ENDING · 收容");
+  showEndingFooter();
+}
+
+/* ============ ENDING C: META ============ */
+async function ending_meta() {
+  setProgress(5);
+  setHUD("Ending · 闭环");
+  story.state.ending = "meta";
+  setRedBorder("warn");
+  setChapterClass(7);
+  clear();
+  render(`
+    <div class="ending">
+      <div class="tag hollow">END III · 闭 环</div>
+      <h1>你关上了地下室的门</h1>
+      <div class="prose soft" id="ep1"></div>
+    </div>
+  `);
+
+  Audio.drone(35, 7);
+  Audio.wind(5);
+
+  insertPhoto("img/10-end-meta.png", "Last frame of recovered CCTV. Subject 2310-A-42 leaves frame. Direction: outward.", "l");
+  await wait(2500);
+
+  await writeP("你把地下室的门关上。", "prose", 30);
+  await writeP("她们在里面安静了。", "prose", 30);
+  await writeP("你从外面把门锁上。", "prose", 30);
+  await writeP("——你从来没问过锁在哪里。", "prose whisper", 30);
+  await writeP("——但你知道。", "prose whisper", 30);
+  await writeP("——你的手知道。", "prose blood", 30);
+  await wait(1500);
+
+  await writeP("你转身。", "prose", 30);
+  await writeP("走。", "prose", 30);
+  await writeP("从后门。从前门。从窗户。", "prose", 30);
+  await writeP("你走到院子。", "prose", 30);
+  await writeP("你走到街上。", "prose", 30);
+  await writeP("你走了很远。", "prose", 30);
+  await wait(1200);
+
+  await writeP("你停下来。", "prose", 30);
+  await writeP("——你刚才，是从外面来。", "prose whisper", 30);
+  await writeP("——还是从里面出去？", "prose blood", 30);
+  await wait(1200);
+  await writeP("你记不清了。", "prose whisper", 30);
+  await writeP("——你从来没记清过。", "prose blood", 30);
+  await wait(1500);
+
+  await writeP("你回头看。", "prose", 30);
+  await writeP("那栋房子还在那里。", "prose", 30);
+  await writeP("——和所有 Sarah 一样。", "prose whisper", 30);
+  await writeP("——和所有好心人一样。", "prose blood", 30);
+  await wait(2000);
+
+  await writeP("天亮了。", "prose", 35);
+  await writeP("或者黑了。", "prose", 35);
+  await writeP("你分不清。", "prose blood", 35);
+  await writeP("——你已经分不清很久了。", "prose blood", 35);
+  await wait(2500);
+
+  setHUD("ENDING · 闭环");
+  showEndingFooter();
+}
+
+/* ============ ENDING FOOTER (shared) ============ */
+function showEndingFooter() {
+  // show restart
+  const wrap = document.createElement("div");
+  wrap.style.textAlign = "center";
+  wrap.style.marginTop = "3em";
+  wrap.innerHTML = `
+    <div class="scp-stamp">SCP-2310 · I AM SARAH PALMER</div>
+    <br />
+    <button class="restart" id="restartBtn">[ 重新开始 ]</button>
+    <br />
+    <div class="prose drift" style="margin-top:1.5em;">
+      "It only takes effect on people who want to help."<br />
+      <span class="prose whisper">—— Site Director Prell</span>
+    </div>
+  `;
+  stage.querySelector(".scene").appendChild(wrap);
+  document.getElementById("restartBtn").onclick = () => {
+    Audio.click(0.08);
+    setRedBorder("");
+    setProgress(0);
+    story.state = { path: [], ending: null };
+    // full reset
+    setTimeout(() => prologue(), 400);
+  };
+}
+
+/* ---------- BOOT ---------- */
+window.addEventListener("load", () => {
+  // bind audio context after first user interaction (autoplay policy)
+  document.addEventListener("click", () => Audio.ensure(), { once: true });
+  prologue();
+});
+</script>
+</body>
+</html>
