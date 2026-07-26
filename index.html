@@ -2010,6 +2010,7 @@ async function chapter3(prev) {
   await wait(900);
 
   await writeP("你看着镜子。", "prose");
+  setSpeaker("你", "you", "default", "left");
   await writeP("里面站着一个女人。", "prose");
   await writeP("棕发。42 岁。在笑。", "prose");
   await writeP("——你认得她。", "prose blood");
@@ -2196,10 +2197,12 @@ async function chapter4(prev) {
   await wait(800);
 
   await writeP("其中一个转过头来看你。", "prose");
+  setSpeaker("Sarah ?", "helen", "smile", "right");
   await writeP("她笑了一下。", "prose");
   await writeP("\"又一个。\"她说。", "prose blood");
   await writeP("\"又一个新来的 Sarah。\"", "prose blood");
   await wait(800);
+  setSpeaker("旁白");
 
   await writeP("另一个哭了。", "prose");
   await writeP("\"别害怕，\"她说。", "prose whisper");
@@ -2321,6 +2324,7 @@ async function chapter5(ch4) {
   } else if (ch4 === "B") {
     // ----- 路径 B：解释 -----
     await writeP("\"我不认识你们。\"你说。", "prose");
+    setSpeaker("你", "you", "default", "left");
     await writeP("\"我不是 Sarah。\"", "prose blood");
     await writeP("\"我叫——\"", "prose");
     await wait(800);
@@ -2331,11 +2335,14 @@ async function chapter5(ch4) {
     await wait(800);
 
     await writeP("她们看着你。", "prose");
+    setSpeaker("旁白");
     await writeP("很安静。", "prose whisper");
     await writeP("然后她们一起笑了。", "prose");
+    setSpeaker("Sarah ?", "helen", "smile", "right");
     await writeP("\"我们也都这么说过。\"那个笑的最久的 Sarah 说。", "prose blood");
     await writeP("\"那是你进门前的事。\"", "prose blood");
     await writeP("另一个 Sarah 补了一句：", "prose");
+    setSpeaker("Janet", "janet", "default", "right");
     await writeP("\"我叫 Janet。\"她说。\"至少我以前是。\"", "prose whisper");
     await writeP("\"我是医生。\"", "prose whisper");
     await writeP("\"我是接 Sarah 太太电话的那个人。\"", "prose whisper");
@@ -2343,6 +2350,7 @@ async function chapter5(ch4) {
     await writeP("\"——但她没想到会有第二封。\"", "prose whisper");
     await writeP("\"——她自己都没想到。\"", "prose whisper");
     await wait(1500);
+    setSpeaker("旁白");
 
   } else if (ch4 === "C") {
     // ----- 路径 C：拥抱 -----
@@ -2482,14 +2490,17 @@ async function chapter6_dawn(ch5) {
     // ----- Ch5 A: 留下 -----
     await writeP("你下楼。", "prose");
     await writeP("Helen 已经在厨房。", "prose");
+    setSpeaker("Helen", "helen", "smile", "right");
     await writeP("她在煮咖啡。", "prose");
     await writeP("——但她停了一下。", "prose whisper");
     await writeP("——她在听电视。", "prose whisper");
     await writeP("\"早，Sarah。\"她没回头。", "prose blood");
     await writeP("\"早。\"你说。", "prose blood");
-    await writeP("——你不知道这个“早”是几点的早。", "prose whisper");
+    setSpeaker("你", "you", "default", "left");
+    await writeP("——你不知道这个\u201C早\u201D是几点的早。", "prose whisper");
     await writeP("——你也不知道你为什么这样自然地回答。", "prose whisper");
     await wait(800);
+    setSpeaker("旁白");
 
     await writeP("茶几上有一杯热咖啡。", "prose");
     await writeP("——是她给你准备的。", "prose");
@@ -2605,11 +2616,13 @@ async function chapter6_dawn(ch5) {
   await writeP("你走到窗口。", "prose");
   await writeP("一个你不认识的人从车里下来。", "prose");
   await writeP("——是女的。三十多岁。", "prose");
+  setSpeaker("???", "visitor", "sad", "right");
   await writeP("——她看着这栋房子。", "prose");
-  await writeP("——她脸上是“担心”的表情。", "prose blood");
+  await writeP("——她脸上是\u201C担心\u201D的表情。", "prose blood");
   await writeP("——你认得这个表情。", "prose blood");
   await writeP("——你昨天有过。", "prose blood");
   await wait(1500);
+  setSpeaker("旁白");
 
   await writeP("她走向后门。", "prose");
   await writeP("你看着她的背影。", "prose");
@@ -2617,11 +2630,13 @@ async function chapter6_dawn(ch5) {
   await writeP("——要开灯。要让她看到家里有人。", "prose whisper");
   await writeP("——你的手想这么做。", "prose whisper");
   await writeP("——你不知道这是你的意思，还是房子的意思。", "prose blood");
+  setSpeaker("Helen", "helen", "default", "right");
   await writeP("Helen 在你身后。", "prose");
   await writeP("\"怎么办？\"Helen 问。", "prose soft");
   await writeP("\"她看起来是个好心人。\"", "prose whisper");
   await writeP("\"——我们这里好心人太多了。\"", "prose whisper");
   await wait(1500);
+  setSpeaker("旁白");
 
   // Ch6 末尾给选择：进入 Ch7
   await writeP("你需要做一个决定。", "prose blood");
@@ -2687,16 +2702,21 @@ async function chapter7_next(ch6, ch5) {
     // ----- Ch6 A: 开门 -----
     await writeP("你走到后门。", "prose");
     await writeP("你开了。", "prose blood");
+    setSpeaker("???", "visitor", "default", "right");
     await writeP("她站在门口。", "prose");
     await writeP("——她吓了一下。", "prose soft");
     await writeP("\"啊——你好，\"她说。", "prose soft");
     await writeP("\"我……我看到这栋房子……我有点担心……\"", "prose soft");
+    setSpeaker("你", "you", "default", "left");
     await writeP("你说：\"我以前也这样。\"", "prose blood");
+    setSpeaker("???", "visitor", "default", "right");
     await writeP("她说：\"什么？\"", "prose soft");
+    setSpeaker("你", "you", "default", "left");
     await writeP("你说：\"担心。\"", "prose blood");
     await writeP("你说：\"——进来吧。\"", "prose blood");
     await writeP("你说：\"从后门。\"", "prose whisper");
     await wait(1500);
+    setSpeaker("旁白");
 
     await writeP("她犹豫了一下。", "prose");
     await writeP("她进来了。", "prose");
@@ -2897,15 +2917,18 @@ async function chapter8_long_day(ch7, ch6, ch5) {
   await wait(1000);
 
   await writeP("Helen 走过来。", "prose");
+  setSpeaker("Helen", "helen", "default", "right");
   await writeP("她手里两杯咖啡。", "prose");
   await writeP("她把一杯递给你。", "prose soft");
   await writeP("\"喝吧。\"她说。", "prose soft");
+  setSpeaker("你", "you", "default", "left");
   await writeP("你说：\"谢谢。\"", "prose soft");
   await writeP("——你不知道你为什么说谢谢。", "prose whisper");
   await writeP("——Helen 也是 Sarah。", "prose whisper");
   await writeP("——你们是同一栋房子里两个陌生人。", "prose whisper");
   await writeP("——但她给你冲了咖啡。", "prose whisper");
   await wait(1500);
+  setSpeaker("旁白");
 
   await writeP("她坐下。", "prose");
   await writeP("你们一起看窗外。", "prose soft");
