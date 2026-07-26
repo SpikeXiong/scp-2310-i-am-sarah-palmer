@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>SCP-2310 · 完整游戏流程图 v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  :root {
+    --paper:      #f7f5f0;
+    --paper-2:    #efece2;
+    --ink:        #14171e;
+    --ink-2:      #3a4256;
+    --muted:      #7c7a72;
+    --line:       #e3ddd0;
+    --line-soft:  #ece7da;
+    --blood:      #b06367;
+    --blood-bg:   rgba(176,99,103,0.08);
+    --heal:       #5a7d4e;
+    --heal-bg:    rgba(90,125,78,0.08);
+    --warn:       #c97b3f;
+    --warn-bg:    rgba(201,123,63,0.08);
+    --info:       #4a6a8a;
+    --info-bg:    rgba(74,106,138,0.08);
+    --ink-bg:     #2a2520;
+    --ink-bg-2:   #1a1814;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Outfit", -apple-system, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 64px 32px 96px;
+  }
+
+  /* hero */
+  .hero {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 32px;
+    margin-bottom: 56px;
+  }
+  .eyebrow {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    letter-spacing: 0.25em;
+    color: var(--blood);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-family: "DM Serif Display", "Songti SC", serif;
+    font-weight: 400;
+    font-size: 40px;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    margin-bottom: 12px;
+  }
+  h1 .em { color: var(--blood); font-style: italic; }
+  .subtitle {
+    font-size: 15px;
+    color: var(--ink-2);
+    max-width: 680px;
+  }
+
+  /* section */
+  section { margin-bottom: 56px; }
+  h2 {
+    font-family: "DM Serif Display", "Songti SC", serif;
+    font-weight: 400;
+    font-size: 26px;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+  .h2-sub {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 24px;
+    font-family: "JetBrains Mono", monospace;
+    letter-spacing: 0.05em;
+  }
+
+  /* stats row */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 56px;
+  }
+  .stat {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .stat .num {
+    font-family: "DM Serif Display", serif;
+    font-size: 32px;
+    color: var(--ink);
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .stat .num.blood { color: var(--blood); }
+  .stat .lbl {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* diagram card */
+  .diagram {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 32px 24px;
+    overflow-x: auto;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+  }
+  .mermaid {
+    text-align: center;
+    font-family: "Outfit", sans-serif;
+  }
+
+  /* legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px dashed var(--line);
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .legend .item { display: flex; align-items: center; gap: 8px; }
+  .legend .sw {
+    width: 14px; height: 14px;
+    border-radius: 4px;
+  }
+  .sw-linear { background: var(--ink-2); }
+  .sw-a { background: #6a8caf; }
+  .sw-b { background: #b08a5a; }
+  .sw-c { background: #8a6aaf; }
+  .sw-t { background: var(--ink); }
+  .sw-heal { background: var(--heal); }
+  .sw-bad  { background: var(--blood); }
+  .sw-meta { background: var(--ink); }
+
+  /* chapter branching cards (NEW) */
+  .chapter-branches {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 28px 30px;
+    margin-bottom: 16px;
+  }
+  .chapter-branches .ch-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .chapter-branches .ch-no {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+  }
+  .chapter-branches .ch-title {
+    font-family: "DM Serif Display", serif;
+    font-size: 22px;
+    color: var(--ink);
+  }
+  .chapter-branches .ch-from {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: "JetBrains Mono", monospace;
+  }
+  .branch-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .branch-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .opt {
+    background: var(--paper);
+    border: 1px solid var(--line-soft);
+    border-radius: 10px;
+    padding: 14px 16px;
+    position: relative;
+  }
+  .opt .opt-key {
+    display: inline-block;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+    letter-spacing: 0.05em;
+  }
+  .opt.k-A .opt-key { color: #4a6a8a; background: rgba(74,106,138,0.12); }
+  .opt.k-B .opt-key { color: #8a6a3a; background: rgba(176,138,90,0.15); }
+  .opt.k-C .opt-key { color: #6a4a8a; background: rgba(138,106,175,0.12); }
+  .opt.k-T .opt-key { color: var(--paper); background: var(--ink); }
+  .opt .opt-action {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .opt .opt-scene {
+    font-size: 12px;
+    color: var(--ink-2);
+    line-height: 1.55;
+  }
+  .opt .opt-hook {
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--blood);
+    font-style: italic;
+    font-family: "JetBrains Mono", monospace;
+  }
+
+  /* endings */
+  .endings {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .end {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 24px 22px;
+    position: relative;
+    overflow: hidden;
+    background: white;
+  }
+  .end::before {
+    content: "";
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .end.heal::before { background: var(--heal); }
+  .end.bad::before  { background: var(--blood); }
+  .end.meta::before { background: var(--ink); }
+  .end .tag {
+    display: inline-block;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .end h3 {
+    font-family: "DM Serif Display", serif;
+    font-weight: 400;
+    font-size: 22px;
+    margin-bottom: 10px;
+  }
+  .end .summary {
+    font-size: 13px;
+    color: var(--ink-2);
+    line-height: 1.6;
+    margin-bottom: 14px;
+  }
+  .end .last {
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px dashed var(--line);
+    padding-top: 10px;
+    font-style: italic;
+  }
+  .end .last strong {
+    color: var(--ink);
+    font-style: normal;
+    font-family: "JetBrains Mono", monospace;
+    font-weight: 500;
+  }
+
+  /* mechanism block */
+  .mechanism {
+    background: var(--ink-bg);
+    color: #e3ddd0;
+    border-radius: 14px;
+    padding: 28px 32px;
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 32px;
+    align-items: center;
+  }
+  .mechanism .left h3 {
+    font-family: "DM Serif Display", serif;
+    font-weight: 400;
+    font-size: 22px;
+    color: #f0e4c8;
+    margin-bottom: 8px;
+  }
+  .mechanism .left p {
+    color: #b8b0a0;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .mechanism .right {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #d4c8a8;
+    background: var(--ink-bg-2);
+    padding: 16px 20px;
+    border-radius: 8px;
+    border-left: 2px solid var(--blood);
+  }
+  .mechanism .right .key { color: var(--blood); }
+  .mechanism .right .str { color: #d4a05c; }
+
+  /* chapter table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  th, td {
+    text-align: left;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 13px;
+  }
+  th {
+    background: var(--paper-2);
+    font-weight: 600;
+    color: var(--ink-2);
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  tr:last-child td { border-bottom: none; }
+  td .mono {
+    font-family: "JetBrains Mono", monospace;
+    color: var(--blood);
+    font-size: 12px;
+  }
+  td .paths {
+    font-family: "JetBrains Mono", monospace;
+    color: var(--info);
+    font-size: 11px;
+  }
+
+  /* footer */
+  .foot {
+    margin-top: 64px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    font-family: "JetBrains Mono", monospace;
+    letter-spacing: 0.05em;
+  }
+
+  @media (max-width: 768px) {
+    .page { padding: 32px 18px 64px; }
+    h1 { font-size: 28px; }
+    h2 { font-size: 22px; }
+    .stats, .branch-grid, .branch-grid.cols-4, .endings { grid-template-columns: 1fr; }
+    .mechanism { grid-template-columns: 1fr; gap: 18px; }
+    table { font-size: 12px; }
+    th, td { padding: 10px 12px; }
+    .chapter-branches .ch-from { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="eyebrow">SCP-2310 · GAME FLOW DOCUMENT · v2</div>
+    <h1>I Am <span class="em">Sarah Palmer</span></h1>
+    <div class="subtitle">
+      完整游戏流程图 · 8 章 + 3 结局 · Ch2-Ch8 每个选项都有独立展开 · 多层叙事 · 单局 ~2h
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat">
+      <div class="num">8</div>
+      <div class="lbl">Chapters</div>
+    </div>
+    <div class="stat">
+      <div class="num">3</div>
+      <div class="lbl">Endings</div>
+    </div>
+    <div class="stat">
+      <div class="num blood">17</div>
+      <div class="lbl">Branches</div>
+    </div>
+    <div class="stat">
+      <div class="num">2<span style="font-size:18px;color:var(--muted);">h</span></div>
+      <div class="lbl">Avg Playtime</div>
+    </div>
+  </div>
+
+  <!-- MECHANISM -->
+  <section>
+    <h2>核心机制</h2>
+    <div class="h2-sub">// 解释为什么第一章"离开"也会进屋</div>
+    <div class="mechanism">
+      <div class="left">
+        <h3>热心助人的人</h3>
+        <p>
+          SCP-2310 是惰性的——它不会主动诱骗或吸引受害者。
+          触发条件不是"踏进门"，是"担心那栋房子里有人出事"。
+        </p>
+      </div>
+      <div class="right">
+<span class="key">trigger</span> = <span class="str">"想帮忙的心"</span> ∈ mind<br>
+<span class="key">not trigger</span> = 脚在不在屋里<br>
+<br>
+A 离开 → 心里还在想 Sarah 太太<br>
+B 推门 → 明摆着想帮忙<br>
+C 后门 → 按信说的，已经在帮忙<br>
+<br>
+<span style="color:#888;">// 三个选项心理动作相同</span><br>
+<span style="color:var(--blood);">∴ 都进客厅</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN FLOW (simplified) -->
+  <section>
+    <h2>主流程</h2>
+    <div class="h2-sub">// 简化视图：6 章 → 3 结局；每个分支的展开见下节"分支详情"</div>
+    <div class="diagram">
+      <div class="mermaid">
+flowchart LR
+  P(["<b>序章</b><br/>来信"]):::start
+  C1["<b>Ch1 抵达</b><br/>3 → 1"]:::ch1
+  C2["<b>Ch2 客厅</b><br/>3 独立"]:::chapter
+  C3["<b>Ch3 镜子</b><br/>3 独立"]:::chapter
+  C4["<b>Ch4 她们</b><br/>3 + ⏱"]:::chapter
+  C5["<b>Ch5 真相</b><br/>4 独立"]:::chapter
+  C6["<b>Ch6 黎明</b><br/>3 独立"]:::chapter
+  C7["<b>Ch7 下一位</b><br/>3 独立"]:::chapter
+  C8["<b>Ch8 这一天</b><br/>3 独立"]:::decisive
+
+  E1["<b>治愈</b><br/>递热咖啡"]:::heal
+  E2["<b>收容</b><br/>2310-A-42"]:::bad
+  E3["<b>闭环</b><br/>分不清内外"]:::meta
+
+  P ==> C1
+  C1 ==> C2
+  C2 ==> C3
+  C3 ==> C4
+  C4 ==> C5
+  C5 ==> C6
+  C6 ==> C7
+  C7 ==> C8
+  C8 == "A 接受" ==> E1
+  C8 == "B 打电话" ==> E2
+  C8 == "C 关门" ==> E3
+
+  classDef start fill:#14171e,stroke:#14171e,color:#f7f5f0
+  classDef ch1 fill:#fff8e8,stroke:#c97b3f,color:#14171e
+  classDef chapter fill:#ffffff,stroke:#3a4256,color:#14171e
+  classDef decisive fill:#fff5f3,stroke:#b06367,color:#b06367,stroke-width:2px
+  classDef heal fill:#5a7d4e,stroke:#5a7d4e,color:#ffffff
+  classDef bad fill:#b06367,stroke:#b06367,color:#ffffff
+  classDef meta fill:#2a2520,stroke:#2a2520,color:#f0e4c8
+      </div>
+    </div>
+    <div class="legend">
+      <div class="item"><span class="sw sw-linear"></span> 主轴</div>
+      <div class="item"><span class="sw sw-bad"></span> 收容结局</div>
+      <div class="item"><span class="sw sw-heal"></span> 治愈结局</div>
+      <div class="item"><span class="sw sw-meta"></span> 闭环结局</div>
+    </div>
+  </section>
+
+  <!-- BRANCH DETAIL (NEW) -->
+  <section>
+    <h2>分支详情</h2>
+    <div class="h2-sub">// Ch2-Ch5 每个选项的独立展开场景；Ch5 决定结局</div>
+
+    <!-- CH1 -->
+    <div class="chapter-branches">
+      <div class="ch-head">
+        <span class="ch-no">CH 1</span>
+        <span class="ch-title">抵 达</span>
+        <span class="ch-from">3 选项 → 心理动作相同 → 都进 Ch2</span>
+      </div>
+      <div class="branch-grid">
+        <div class="opt k-A">
+          <span class="opt-key">A</span>
+          <div class="opt-action">离开</div>
+          <div class="opt-scene">"这不是你该来的地方" — 但心里放不下</div>
+          <div class="opt-hook">⚠ 假选择：心理动作 = 担心</div>
+        </div>
+        <div class="opt k-B">
+          <span class="opt-key">B</span>
+          <div class="opt-action">推门进去</div>
+          <div class="opt-scene">明摆着想帮忙</div>
+          <div class="opt-hook">→ 客厅</div>
+        </div>
+        <div class="opt k-C">
+          <span class="opt-key">C</span>
+          <div class="opt-action">绕到后门</div>
+          <div class="opt-scene">按信说的"从后门进" — 已经在帮忙</div>
+          <div class="opt-hook">→ 客厅</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CH2 -->
+    <div class="chapter-branches">
+      <div class="ch-head">
+        <span class="ch-no">CH 2</span>
+        <span class="ch-title">客 厅</span>
+        <span class="ch-from">3 选项 → 不同房间 → Ch3 不同氛围</span>
+      </div>
+      <div class="branch-grid">
+        <div class="opt k-A">
+          <span class="opt-key">A</span>
+          <div class="opt-action">坐下</div>
+          <div class="opt-scene">沙发"像为你量过尺寸"。电视循环 9/11。站不起来。</div>
+          <div class="opt-hook">→ Ch3 路径 A：被"必须"拉上楼</div>
+        </div>
+        <div class="opt k-B">
+          <span class="opt-key">B</span>
+          <div class="opt-action">上二楼</div>
+          <div class="opt-scene">楼梯灯坏一半、墙角有擦痕、走廊尽头有人哼歌</div>
+          <div class="opt-hook">→ Ch3 路径 B：直入镜子</div>
+        </div>
+        <div class="opt k-C">
+          <span class="opt-key">C</span>
+          <div class="opt-action">去地下室</div>
+          <div class="opt-scene">下到一半听到三 Sarah 吵架 → 被吓退 → 转身上楼</div>
+          <div class="opt-hook">→ Ch3 路径 C：被叫"Sarah"回头</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CH3 -->
+    <div class="chapter-branches">
+      <div class="ch-head">
+        <span class="ch-no">CH 3</span>
+        <span class="ch-title">镜 子</span>
+        <span class="ch-from">3 选项 → Ch4 不同心情基调</span>
+      </div>
+      <div class="branch-grid">
+        <div class="opt k-A">
+          <span class="opt-key">A</span>
+          <div class="opt-action">追影子</div>
+          <div class="opt-scene">追到客厅、电视反光里自己在笑、9/11 循环</div>
+          <div class="opt-hook">→ Ch4 路径 A：必须离开的决心</div>
+        </div>
+        <div class="opt k-B">
+          <span class="opt-key">B</span>
+          <div class="opt-action">留在卧室</div>
+          <div class="opt-scene">听到自己十年前哭过一次的方式</div>
+          <div class="opt-hook">→ Ch4 路径 B：要去认</div>
+        </div>
+        <div class="opt k-C">
+          <span class="opt-key">C</span>
+          <div class="opt-action">下楼回应</div>
+          <div class="opt-scene">被叫"Sarah"、回头、像回家、走得更急</div>
+          <div class="opt-hook">→ Ch4 路径 C：赶一个聚会</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CH4 -->
+    <div class="chapter-branches">
+      <div class="ch-head">
+        <span class="ch-no">CH 4</span>
+        <span class="ch-title">她 们</span>
+        <span class="ch-from">3 选项 + 超时 → Ch5 4 种反应</span>
+      </div>
+      <div class="branch-grid cols-4">
+        <div class="opt k-A">
+          <span class="opt-key">A</span>
+          <div class="opt-action">跑出去</div>
+          <div class="opt-scene">门不开、窗不开、她们说"别跑，你刚来"</div>
+          <div class="opt-hook">→ Ch5 路径 A：追逐戏</div>
+        </div>
+        <div class="opt k-B">
+          <span class="opt-key">B</span>
+          <div class="opt-action">解释自己</div>
+          <div class="opt-scene">说不出自己名字、Janet 说她以前是医生、写过那封信</div>
+          <div class="opt-hook">→ Ch5 路径 B：身份证伪</div>
+        </div>
+        <div class="opt k-C">
+          <span class="opt-key">C</span>
+          <div class="opt-action">抱住一个</div>
+          <div class="opt-scene">被带认 Lily/Margot/Helen、给你冲咖啡</div>
+          <div class="opt-hook">→ Ch5 路径 C：欢迎回家</div>
+        </div>
+        <div class="opt k-T">
+          <span class="opt-key">⏱</span>
+          <div class="opt-action">超时</div>
+          <div class="opt-scene">动不了、她们等你、"和所有 Sarah 一样"</div>
+          <div class="opt-hook">→ Ch5 路径 T：默认结局</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CH5 -->
+    <div class="chapter-branches">
+      <div class="ch-head">
+        <span class="ch-no">CH 5</span>
+        <span class="ch-title">真 相</span>
+        <span class="ch-from">3 选项 → 决定下一步 · 4 路径独立展开</span>
+      </div>
+      <div class="branch-grid">
+        <div class="opt k-A">
+          <span class="opt-key">A</span>
+          <div class="opt-action">跑出去</div>
+          <div class="opt-scene">门不开、窗不开、她们说"别跑，你刚来"</div>
+          <div class="opt-hook">→ Ch6/7/8 路径 A：留下</div>
+        </div>
+        <div class="opt k-B">
+          <span class="opt-key">B</span>
+          <div class="opt-action">解释自己</div>
+          <div class="opt-scene">说不出自己名字、Janet 说她以前是医生、写过那封信</div>
+          <div class="opt-hook">→ Ch6/7/8 路径 B：出门</div>
+        </div>
+        <div class="opt k-C">
+          <span class="opt-key">C</span>
+          <div class="opt-action">抱住一个</div>
+          <div class="opt-scene">被带认 Lily/Margot/Helen、给你冲咖啡</div>
+          <div class="opt-hook">→ Ch6/7/8 路径 C：关门</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CH6 -->
+    <div class="chapter-branches">
+      <div class="ch-head">
+        <span class="ch-no">CH 6</span>
+        <span class="ch-title">黎 明</span>
+        <span class="ch-from">3 选项 → 你和她们（或一个人）过完一夜</span>
+      </div>
+      <div class="branch-grid">
+        <div class="opt k-A">
+          <span class="opt-key">A</span>
+          <div class="opt-action">留下来</div>
+          <div class="opt-scene">Helen 已经煮好咖啡、Lily 抱怨咖啡太淡、一片寻常的家庭早晨</div>
+          <div class="opt-hook">→ Ch7 路径 A：成为主理人</div>
+        </div>
+        <div class="opt k-B">
+          <span class="opt-key">B</span>
+          <div class="opt-action">出门</div>
+          <div class="opt-scene">茶几上有泪印、昨晚一直在打电话、Helen 说"他们上一次也这么说过"</div>
+          <div class="opt-hook">→ Ch7 路径 B：下一位 · 等 Site 115 来</div>
+        </div>
+        <div class="opt k-C">
+          <span class="opt-key">C</span>
+          <div class="opt-action">关上地下室</div>
+          <div class="opt-scene">家里很安静、没人看电视、地下室锁了但不知道里面是否还有人</div>
+          <div class="opt-hook">→ Ch7 路径 C：一个人</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CH7 -->
+    <div class="chapter-branches">
+      <div class="ch-head">
+        <span class="ch-no">CH 7</span>
+        <span class="ch-title">下 一 位</span>
+        <span class="ch-from">3 选项 → 门外又有车停下 · 你怎么做？</span>
+      </div>
+      <div class="branch-grid">
+        <div class="opt k-A">
+          <span class="opt-key">A</span>
+          <div class="opt-action">开门</div>
+          <div class="opt-scene">递热咖啡、她也开始笑、"和所有 Sarah 一样"</div>
+          <div class="opt-hook">→ Ch8 路径 A：你是主理人</div>
+        </div>
+        <div class="opt k-B">
+          <span class="opt-key">B</span>
+          <div class="opt-action">关灯 / 假装不在</div>
+          <div class="opt-scene">她敲 5 下、说"打扰了"、开车走了；Helen 问"你不让她进来？"</div>
+          <div class="opt-hook">→ Ch8 路径 B：拒绝循环</div>
+        </div>
+        <div class="opt k-C">
+          <span class="opt-key">C</span>
+          <div class="opt-action">报警</div>
+          <div class="opt-scene">警察查了、说没住户、门是热的、"循环不只是房子，循环包括你"</div>
+          <div class="opt-hook">→ Ch8 路径 C：第四面墙</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CH8 (DECISIVE) -->
+    <div class="chapter-branches" style="border-color: var(--blood); box-shadow: 0 0 0 1px var(--blood-bg) inset;">
+      <div class="ch-head">
+        <span class="ch-no" style="color: var(--blood);">CH 8 · DECISIVE</span>
+        <span class="ch-title">这 一 天</span>
+        <span class="ch-from" style="color: var(--blood);">3 选项 → 3 结局 · 最终决定</span>
+      </div>
+      <div class="branch-grid">
+        <div class="opt" style="border-color: var(--heal); background: var(--heal-bg);">
+          <span class="opt-key" style="color: var(--heal); background: white;">A</span>
+          <div class="opt-action" style="color: var(--heal);">接受</div>
+          <div class="opt-scene">"我现在是 Sarah。但我会记得'想帮忙'的那颗心。"</div>
+          <div class="opt-hook" style="color: var(--heal);">→ 结局 I · 治愈</div>
+        </div>
+        <div class="opt" style="border-color: var(--blood); background: var(--blood-bg);">
+          <span class="opt-key" style="color: var(--blood); background: white;">B</span>
+          <div class="opt-action" style="color: var(--blood);">拒绝</div>
+          <div class="opt-scene">"我要给 Site 115 打电话。我要把这栋房子烧了。"</div>
+          <div class="opt-hook" style="color: var(--blood);">→ 结局 II · 收容（2310-A-42）</div>
+        </div>
+        <div class="opt" style="border-color: var(--ink); background: rgba(42,37,32,0.04);">
+          <span class="opt-key" style="color: var(--ink); background: white;">C</span>
+          <div class="opt-action">关门</div>
+          <div class="opt-scene">"我从外面走。我分不清内外——但我要走。"</div>
+          <div class="opt-hook">→ 结局 III · 闭环</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ENDINGS -->
+  <section>
+    <h2>三个结局</h2>
+    <div class="h2-sub">// 一栋房子的三种命运 / 一个好心人的三种下场</div>
+    <div class="endings">
+
+      <div class="end heal">
+        <div class="tag">END I</div>
+        <h3>治 愈</h3>
+        <p class="summary">
+          你接受了 Sarah 这个名字。但你关上电视、冲了一杯热咖啡、站在门口等下一个人。
+        </p>
+        <p class="last">
+          "需要帮忙吗？<br>进来吧。从后门。"
+        </p>
+      </div>
+
+      <div class="end bad">
+        <div class="tag">END II</div>
+        <h3>收 容</h3>
+        <p class="summary">
+          你打给 Site 115。但你知道他们会再派一队人来——然后那队人也都变 Sarah。
+        </p>
+        <p class="last">
+          <strong>2310-A-42</strong><br>
+          你的名字被编了号。
+        </p>
+      </div>
+
+      <div class="end meta">
+        <div class="tag">END III</div>
+        <h3>闭 环</h3>
+        <p class="summary">
+          你关上地下室门，走了很远。但你分不清你是从外面来，还是从里面出去。
+        </p>
+        <p class="last">
+          你已经分不清很久了。
+        </p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- TIMING (updated) -->
+  <section>
+    <h2>章节时长</h2>
+    <div class="h2-sub">// v2 扩展后：每个选项都有独立展开</div>
+    <table>
+      <thead>
+        <tr>
+          <th>章节</th>
+          <th>标题</th>
+          <th>核心事件</th>
+          <th>分支数</th>
+          <th>预估时长</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="mono">P</span></td>
+          <td>序章 · 来信</td>
+          <td>读一封 3 年前的信，决定动身</td>
+          <td><span class="paths">—</span></td>
+          <td>~3 min</td>
+        </tr>
+        <tr>
+          <td><span class="mono">1</span></td>
+          <td>抵 达</td>
+          <td>门口 · 二楼人影 · 三个"假选择"</td>
+          <td><span class="paths">3→1</span></td>
+          <td>~5 min</td>
+        </tr>
+        <tr>
+          <td><span class="mono">2</span></td>
+          <td>客 厅</td>
+          <td>9/11 循环 · 凉咖啡 · 照片（你面熟）</td>
+          <td><span class="paths">3 独立</span></td>
+          <td>~8 min</td>
+        </tr>
+        <tr>
+          <td><span class="mono">3</span></td>
+          <td>镜 子</td>
+          <td>身份强制替换 · 说不出自己名字</td>
+          <td><span class="paths">3 独立</span></td>
+          <td>~12 min</td>
+        </tr>
+        <tr>
+          <td><span class="mono">4</span></td>
+          <td>她 们</td>
+          <td>3 个 Sarah · 10 秒限时选择</td>
+          <td><span class="paths">3 + ⏱</span></td>
+          <td>~12 min</td>
+        </tr>
+        <tr>
+          <td><span class="mono">5</span></td>
+          <td>真 相</td>
+          <td>想起一切 · 决定下一步</td>
+          <td><span class="paths">4 独立</span></td>
+          <td>~15 min</td>
+        </tr>
+        <tr>
+          <td><span class="mono">6</span></td>
+          <td>黎 明</td>
+          <td>你在 Sarah 太太家醒来 · 发现日历永远是 1 月 20 日</td>
+          <td><span class="paths">3 独立</span></td>
+          <td>~22 min</td>
+        </tr>
+        <tr>
+          <td><span class="mono">7</span></td>
+          <td>下一位</td>
+          <td>门外有车停下 · 你成为房子的"主理人"</td>
+          <td><span class="paths">3 独立</span></td>
+          <td>~22 min</td>
+        </tr>
+        <tr>
+          <td><span class="mono">8</span></td>
+          <td>这一天</td>
+          <td>和 Helen 一起过完一天 · 决定成为哪种 Sarah</td>
+          <td><span class="paths">3 独立</span></td>
+          <td>~25 min</td>
+        </tr>
+        <tr>
+          <td><span class="mono">E</span></td>
+          <td>结 局</td>
+          <td>治愈 / 收容 / 闭环</td>
+          <td><span class="paths">3</span></td>
+          <td>~16 min</td>
+        </tr>
+        <tr style="background:var(--paper-2); font-weight:600;">
+          <td colspan="4" style="text-align:right;">合 计</td>
+          <td>~2 h</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="foot">
+    <span>SCP-2310 · I AM SARAH PALMER</span>
+    <span>FLOW DOC · v2</span>
+  </div>
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      fontFamily: '"Outfit", -apple-system, "PingFang SC", sans-serif',
+      fontSize: '13px',
+      primaryColor: '#ffffff',
+      primaryTextColor: '#14171e',
+      primaryBorderColor: '#3a4256',
+      lineColor: '#3a4256',
+      secondaryColor: '#faf6e8',
+      tertiaryColor: '#f7f5f0',
+      edgeLabelBackground: '#f7f5f0',
+      clusterBkg: '#faf6e8',
+      clusterBorder: '#c97b3f'
+    },
+    flowchart: {
+      curve: 'basis',
+      padding: 12,
+      nodeSpacing: 30,
+      rankSpacing: 40
+    }
+  });
+</script>
+</body>
+</html>
